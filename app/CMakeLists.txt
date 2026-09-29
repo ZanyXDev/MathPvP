@@ -1,6 +1,3 @@
-#Чтобы qmllint и QtCreator находили модуль при разработке,
-set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qt/qml")
-
 qt_add_executable(${APP_NAME}
     main.cpp
 )

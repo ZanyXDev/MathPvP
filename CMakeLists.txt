@@ -4,6 +4,9 @@ set (APP_NAME "MathPvP")
 set (APP_NAME_ANDROID "MathPvp")
 set (APP_PACKAGE_NAME "io.github.zanyxdev.mathpvp")
 
+# Оставляем ОДИН глобальный путь для генерации всех QML-компонентов проекта
+set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qt/qml")
+
 # --- 1. Получаем версию из Git тега ---
 execute_process(
     COMMAND git describe --tags --abbrev=0
