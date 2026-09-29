@@ -22,6 +22,8 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
     //noinspection GradleDependency
     implementation 'androidx.core:core:1.17.0'
+    // Последняя стабильная версия библиотеки на вторую половину 2026 года
+    implementation("com.google.android.gms:play-services-nearby:19.5.0")
 }
 
 android {

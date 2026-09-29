@@ -84,6 +84,7 @@ int main(int argc, char *argv[])
     //qDebug() << "[APP.CPP] QML import paths:" << engine.importPathList();
 #endif
 
+    // Перехватываем ошибку загрузки, если синглтоны MColors или MFonts сломались
     QObject::connect(
         &engine,
         &QQmlApplicationEngine::objectCreationFailed,

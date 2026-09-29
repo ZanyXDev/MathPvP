@@ -128,7 +128,16 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # ----------------------------------------------------------------------------
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick ShaderTools Network)
+find_package(Qt6 REQUIRED COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    ShaderTools
+    Network
+    QuickControls2
+)
+
 qt_standard_project_setup(REQUIRES 6.10)
 
 add_subdirectory(app)

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtQml.Core
 
 import io.github.zanyxdev.mathpvp
 import io.github.zanyxdev.mathpvp.core
@@ -36,7 +37,7 @@ ApplicationWindow {
     property real  padding: 16
     property real  m_radius: 12
 
-    property string sourceTitle:qsTr("Math Pvp Duel")
+    property string sourceTitle:qsTr("Math PvP Duel")
 
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
@@ -59,8 +60,8 @@ ApplicationWindow {
     * При работе с Android системами обычно выбирается базовый фрейм 360×640,
     * для адаптации под удлиненные экраны 18:9 можно использовать размер фрейма 360×720.
     * Размер фрейма для приложения на системе IOS чаще всего используется 375×812.
-  */
-    width: 720 
+    */
+    width: 720
     height: 360
 
     // ----- Then comes the other properties. There's no predefined order to these.
@@ -69,15 +70,85 @@ ApplicationWindow {
     flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
     // ----- Qt provided visual children
 
+    // 2. Инициализируем наш кастомный попап из отдельного файла
+    StartupPermissionPopup {
+        id: startupPopup
 
-        
-    
-              
+        // Передаем свойства внутрь компонента
+        btPermission: globalBluetoothPermission
+        locPermission: globalLocationPermission
 
-    
+        // Обрабатываем сигналы исхода проверки
+        onPermissionsGranted: {
+            statusText.text = "Все разрешения получены!\nДоступна сетевая игра."
+            statusText.color = "green"
+            //networkButton.enabled = true
+        }
 
+        onPermissionsDenied: {
+            statusText.text = "Ограниченный режим.\nДоступна только локальная игра с AI ботом 🤖"
+            statusText.color = "orange"
+           // networkButton.enabled = false
+        }
+    }
+
+    ColumnLayout{
+        id:testLayout
+        spacing: appWnd.baseSpacing
+        Label {
+            id: statusText
+            text: "Ожидание завершения проверки..."
+            font.pointSize: 16
+            horizontalAlignment: Text.AlignHCenter
+        }
+        Item{
+            id:topSpacer
+            Layout.fillHeight:true
+        }
+        Button{
+            id:hostButton
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: 128
+            implicitHeight: 42
+            Material.elevation: 4
+            text:qsTr("Host")
+            onClicked: {
+                console.log(`Host Button clicked`)
+            }
+        }
+        Button{
+            id:discoverButton
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: 128
+            implicitHeight: 42
+            Material.elevation: 4
+            text:qsTr("Discover")
+            onClicked: {
+                console.log(`Discover Button clicked`)
+            }
+        }
+        Item{
+            id:bottomSpacer
+            Layout.fillHeight:true
+        }
+    }
+    Component.onCompleted: {
+        startupPopup.open()
+        startupPopup.startCheckChain()
+    }
     //--------------------- non Visual items -------------------------------------
-  
+
+    // 1. Создаем объекты разрешений на верхнем уровне
+    BluetoothPermission {
+        id: globalBluetoothPermission
+        communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
+    }
+
+    LocationPermission {
+        id: globalLocationPermission
+        accuracy: LocationPermission.Precise
+    }
+
     SequentialAnimation {
         id: showAnimation
 
@@ -106,14 +177,15 @@ ApplicationWindow {
         }
 
     }
+
     /**
-   * @brief Ключевые моменты для Qt6:
-   * Аспект         Описание
-   * QML_SINGLETON	Позволяет обращаться к классу как AppController напрямую в QML
-   * Connections	Основной способ подключения к сигналам в Qt6 QML
-   * Имя функции	on<Сигнал>Changed (с заглавной буквы после on)
-   * Аргументы	Принимаются в порядке, как в signals C++
-   */
+    * @brief Ключевые моменты для Qt6:
+    * Аспект         Описание
+    * QML_SINGLETON	Позволяет обращаться к классу как AppController напрямую в QML
+    * Connections	Основной способ подключения к сигналам в Qt6 QML
+    * Имя функции	on<Сигнал>Changed (с заглавной буквы после on)
+    * Аргументы	Принимаются в порядке, как в signals C++
+    */
     Connections {
         target: AppController
         Component.onCompleted: console.log("Connections to AppController established")

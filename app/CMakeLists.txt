@@ -41,6 +41,7 @@ set(QML_FILES
     qml/Main.qml
     qml/MFonts.qml
     qml/MColors.qml
+    qml/StartupPermissionPopup.qml
 )
 
 set_source_files_properties(qml/MColors.qml
@@ -53,6 +54,10 @@ qt_add_qml_module(${APP_NAME}
     URI ${APP_PACKAGE_NAME}
     VERSION 1.0
     QML_FILES ${QML_FILES}
+    DEPENDENCIES
+        QtQml
+        QtQuick
+        QtQuick.Controls
 )
 
 target_compile_definitions(${APP_NAME} PRIVATE
@@ -64,46 +69,51 @@ target_compile_definitions(${APP_NAME} PRIVATE
 target_link_libraries(${APP_NAME}
     PRIVATE
         Qt6::Core
-        Qt6::Gui
-        Qt6::Qml
-        Qt6::Quick          # <-- обязательно, если есть #include <QQuickWindow>
+        Qt6::Gui        
         Qt6::Network
+        Qt6::Qml            # Базовый QML движок
+        Qt6::Quick          # Необходим для визуального UI <-- обязательно, если есть #include <QQuickWindow>
+        Qt6::QuickControls2 # Необходим для работы Popup и Button
+        # Подключаем ваши внутренние модули, чтобы IDE видела весь проект в едином контексте:
+        CoreModule
+        AndroidUtilsModule
 )
 
 if(ANDROID)
     set_target_properties(${APP_NAME} PROPERTIES
-        #QT_ANDROID_ABIS "armeabi-v7a;arm64-v8a;x86;x86_64"
-        #QT_ANDROID_BUILD_ALL_ABIS ON
-        #QT_ANDROID_APP_NAME ${APP_NAME}
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android/"
         QT_ANDROID_PACKAGE_NAME ${APP_PACKAGE_NAME}
-
         QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
-        QT_ANDROID_TARGET_SDK_VERSION 36
-
-        # Minimal version Android 8.0
+        # Меняем с 36 на 35 для отключения сырых ограничений безопасности Android 15+
+        QT_ANDROID_TARGET_SDK_VERSION 35
         QT_ANDROID_MIN_SDK_VERSION 26
         QT_ANDROID_VERSION_NAME ${APP_VERSION}
         QT_ANDROID_VERSION_CODE ${APP_VERSION_CODE}
     )
 
+    # 1. Специфичное разрешение для Bluetooth-сканирования на Android 12+ (без отслеживания локации)
     qt_add_android_permission(${APP_NAME}
         NAME android.permission.BLUETOOTH_SCAN
-        NAME android.permission.ACCESS_NETWORK_STATE
-        NAME android.permission.INTERNET
-        NAME android.permission.ACCESS_COARSE_LOCATION
         ATTRIBUTES
             minSdkVersion 31
             usesPermissionFlags neverForLocation
     )
 
-# ----------------------------------------------------------------------------
-message(STATUS "[ANDROID] QT_ANDROID_PACKAGE_SOURCE_DIR = ${QT_ANDROID_PACKAGE_SOURCE_DIR}")
-message(STATUS "[ANDROID] QT_ANDROID_PACKAGE_NAME       = ${QT_ANDROID_PACKAGE_NAME}")
-message(STATUS "[ANDROID] QT_ANDROID_APP_NAME           = ${QT_ANDROID_APP_NAME}")
-message(STATUS "[ANDROID] QT_ANDROID_APP_ICON           = ${QT_ANDROID_APP_ICON}")
-# ----------------------------------------------------------------------------
+    # 2. Обратная совместимость: Локация для старых версий Android (до 11 включительно)
+    qt_add_android_permission(${APP_NAME}
+        NAME android.permission.ACCESS_COARSE_LOCATION
+        ATTRIBUTES
+            maxSdkVersion 30
+    )
+
+    # 3. Обычное разрешение состояния сети
+    qt_add_android_permission(${APP_NAME}
+        NAME android.permission.ACCESS_NETWORK_STATE
+    )
+
 endif()
+
+
 
 install(TARGETS ${APP_NAME}
     BUNDLE DESTINATION .
