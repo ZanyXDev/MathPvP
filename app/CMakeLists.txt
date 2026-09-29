@@ -9,7 +9,6 @@ qt_add_resources(${APP_NAME} "images"
     PREFIX
         "/qt/qml"
     FILES
-    ../assets/images/ic_launcher-playstore.png
     ../assets/images/moon.png
     ../assets/images/moon@2x.png
     ../assets/images/moon@3x.png
