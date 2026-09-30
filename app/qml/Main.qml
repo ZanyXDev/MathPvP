@@ -29,7 +29,9 @@ ApplicationWindow {
     // Свойство-флаг для режима отладки
     property bool isDebugMode
 
-    property bool isDark: true
+    // Автоматическое динамическое определение темы в Qt 6.11+
+    property bool isDark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+
 
     ///TODO add load/save in app Settings
     // Theme selection
@@ -50,7 +52,7 @@ ApplicationWindow {
     Material.background: isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
     Material.foreground: isDark ? MColors.solarizedBase0 : MColors.solarizedBase00
     Material.primary:    isDark ? MColors.solarizedCyan : MColors.solarizedBlue
-    Material.accent:     isDark ? MColors.solarizedOrange : MColors.solarizedRed
+    Material.accent:     isDark ? MColors.solarizedBlue : MColors.solarizedCyan
 
     // ----- Signal declarations
 
@@ -61,8 +63,8 @@ ApplicationWindow {
     * для адаптации под удлиненные экраны 18:9 можно использовать размер фрейма 360×720.
     * Размер фрейма для приложения на системе IOS чаще всего используется 375×812.
     */
-    width: 720
-    height: 360
+    width: 360
+    height: 720
 
     // ----- Then comes the other properties. There's no predefined order to these.
     visible: true

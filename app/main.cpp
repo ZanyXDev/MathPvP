@@ -92,6 +92,10 @@ int main(int argc, char *argv[])
                          qCritical() << "Движок не смог инициализировать:" << url;
                          qCritical() << "Проверьте синтаксис, синглтоны и прагмы в QML-файлах.";
                          QCoreApplication::exit(-1);
+        // Плавное скрытие заставки (250-400 мс) предотвращает мерцание
+#if defined(Q_OS_ANDROID)
+                        // QNativeInterface::QAndroidApplication::hideSplashScreen(350);
+#endif
                      },
                      Qt::QueuedConnection);
     /**
