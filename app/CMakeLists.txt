@@ -42,6 +42,7 @@ set(APP_RESOURCES
 qt_add_qml_module(${APP_NAME}
     URI ${APP_PACKAGE_NAME}
     VERSION 1.0
+    RESOURCES ${APP_RESOURCES}
     QML_FILES ${QML_FILES}
     DEPENDENCIES
         QtQml
@@ -74,8 +75,7 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_NAME ${APP_PACKAGE_NAME}
         QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
         # Меняем с 36 на 35 для отключения сырых ограничений безопасности Android 15+
-        QT_ANDROID_TARGET_SDK_VERSION 35
-        QT_ANDROID_MIN_SDK_VERSION 26
+        QT_ANDROID_TARGET_SDK_VERSION 35        QT_ANDROID_MIN_SDK_VERSION 26
         QT_ANDROID_VERSION_NAME ${APP_VERSION}
         QT_ANDROID_VERSION_CODE ${APP_VERSION_CODE}
     )
