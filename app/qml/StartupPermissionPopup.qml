@@ -2,7 +2,8 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
-import QtQml.Core
+import QtQml
+import QtCore
 
 Popup {
     id: root

@@ -2,38 +2,6 @@ qt_add_executable(${APP_NAME}
     main.cpp
 )
 
-qt_add_resources(${APP_NAME} "images"
-    PREFIX
-        "/qt/qml"
-    FILES
-    ../assets/images/moon.png
-    ../assets/images/moon@2x.png
-    ../assets/images/moon@3x.png
-    ../assets/images/moon@4x.png
-    ../assets/images/sun.png
-    ../assets/images/sun@2x.png
-    ../assets/images/sun@3x.png
-    ../assets/images/sun@4x.png
-    ../assets/images/online.png
-    ../assets/images/online@2x.png
-    ../assets/images/online@3x.png
-    ../assets/images/online@4x.png
-    ../assets/images/offline.png
-    ../assets/images/offline@2x.png
-    ../assets/images/offline@3x.png
-    ../assets/images/offline@4x.png
-)
-
-qt_add_resources(${APP_NAME} "fonts"
-    PREFIX
-        "/qt/qml"
-    FILES
-    ../assets/fonts/Buira/Buira.otf
-    ../assets/fonts/681-font.otf
-    ../assets/fonts/droidsansmono.ttf
-    ../assets/fonts/nasalization-rg.otf
-)
-
 set(QML_FILES
     qml/Main.qml
     qml/MFonts.qml
@@ -46,6 +14,30 @@ set_source_files_properties(qml/MColors.qml
 
 set_source_files_properties(qml/MFonts.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+# Перечисляем ассеты проекта (картинки и шрифты) для включения в модуль
+set(APP_RESOURCES
+    "../assets/fonts/Buira/Buira.otf"
+    "../assets/fonts/681-font.otf"
+    "../assets/fonts/droidsansmono.ttf"
+    "../assets/fonts/nasalization-rg.otf"
+    "../assets/images/moon.png"
+    "../assets/images/moon@2x.png"
+    "../assets/images/moon@3x.png"
+    "../assets/images/moon@4x.png"
+    "../assets/images/sun.png"
+    "../assets/images/sun@2x.png"
+    "../assets/images/sun@3x.png"
+    "../assets/images/sun@4x.png"
+    "../assets/images/online.png"
+    "../assets/images/online@2x.png"
+    "../assets/images/online@3x.png"
+    "../assets/images/online@4x.png"
+    "../assets/images/offline.png"
+    "../assets/images/offline@2x.png"
+    "../assets/images/offline@3x.png"
+    "../assets/images/offline@4x.png"
+)
 
 qt_add_qml_module(${APP_NAME}
     URI ${APP_PACKAGE_NAME}

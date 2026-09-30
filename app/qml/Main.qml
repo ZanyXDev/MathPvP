@@ -3,7 +3,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import QtQml.Core
+import QtQml
+import QtCore
 
 import io.github.zanyxdev.mathpvp
 import io.github.zanyxdev.mathpvp.core
@@ -15,7 +16,6 @@ ApplicationWindow {
     // ----- Property Declarations
     // Required properties should be at the top.
     readonly property int screenOrientation: Qt.PortraitOrientation
-    // property bool internetConnectivity: Core.internetConnectivity
     property var screenWidth: Screen.width
     property var screenHeight: Screen.height
     property var screenAvailableWidth: Screen.desktopAvailableWidth
@@ -88,7 +88,7 @@ ApplicationWindow {
         onPermissionsDenied: {
             statusText.text = "Ограниченный режим.\nДоступна только локальная игра с AI ботом 🤖"
             statusText.color = "orange"
-           // networkButton.enabled = false
+            // networkButton.enabled = false
         }
     }
 
@@ -133,10 +133,23 @@ ApplicationWindow {
         }
     }
     Component.onCompleted: {
-        startupPopup.open()
-        startupPopup.startCheckChain()
+
     }
     //--------------------- non Visual items -------------------------------------
+
+    // Вместо этого используем отложенную инициализацию.
+    // Она сработает, когда окно гарантированно зарегистрируется в WindowManager смартфона.
+    Timer {
+        id: safetyStartupTimer
+        interval: 350 // задержка в миллисекундах для безопасной отрисовки UI
+        running: true
+        repeat: false
+        onTriggered: {
+            console.log("Окно успешно отрисовано. Запуск проверки разрешений...");
+            startupPopup.open()
+            startupPopup.startCheckChain()
+        }
+    }
 
     // 1. Создаем объекты разрешений на верхнем уровне
     BluetoothPermission {
