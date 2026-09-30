@@ -126,7 +126,7 @@ ApplicationWindow {
     Rectangle {
         id: qmlSplashOverlay
         anchors.fill: parent
-        color: "green"//appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
         z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
         // Оставляем visible: true и opacity: 1.0 по умолчанию
 
@@ -150,14 +150,29 @@ ApplicationWindow {
         accuracy: LocationPermission.Precise
     }
 
-    // 1. Единая декларативная цепочка стартовой анимации приложения
+    // 1. Используем OpacityAnimator вместо NumberAnimation.
+    // Он рендерится аппаратно на GPU в отдельном Render Thread, что гарантирует плавность.
+    OpacityAnimator {
+        id: splashFadeAnimator
+        target: qmlSplashOverlay
+        from: 1.0
+        to: 0.0
+        duration: 600 // Заметная глазу длительность
+        easing.type: Easing.OutCubic
+
+        // Когда Fade ПОЛНОСТЬЮ завершился:
+        onFinished: {
+            qmlSplashOverlay.visible = false; // Отключаем заставку
+            //requestPermissions();             // Безопасно запрашиваем разрешения
+        }
+    }
+
+    // Единая декларативная цепочка стартовой анимации приложения
     SequentialAnimation {
         id: startSequenceAnimation
 
-        // Даем Qt Quick 150 мс на стабилизацию Scene Graph перед скрытием системного окна
-        PauseAnimation {
-            duration: 150
-        }
+        // Даем Qt Quick 300 мс на стабилизацию Scene Graph перед скрытием системного окна
+        PauseAnimation { duration: 300 }
 
         // Мгновенно тушим родной Android-сплэш. Под ним сразу виден наш qmlSplashOverlay
         ScriptAction {
@@ -173,9 +188,7 @@ ApplicationWindow {
             duration: 1500
             easing.type: Easing.OutBounce
         }
-        PauseAnimation {
-            duration: 500
-        }
+        PauseAnimation { duration: 300 }
         NumberAnimation {
             target: footerToolBar
             properties: "opacity"
@@ -184,20 +197,12 @@ ApplicationWindow {
             duration: 1500
             easing.type: Easing.OutBounce
         }
-        // Финальный этап: Плавно растворяем зеленый/Solarized оверлей заставки
-        NumberAnimation {
-            target: qmlSplashOverlay
-            property: "opacity"
-            from: 1.0
-            to: 0.0
-            duration: 500
-            easing.type: Easing.OutCubic
-        }
+        // Даем зафиксировать зеленый экран на 300 мс (чтобы глаз привык и подготовился к Fade)
+        PauseAnimation { duration: 300 }
 
-        // Когда ВСЯ последовательность шагов завершена:
-        onFinished: {
-            qmlSplashOverlay.visible = false; // Отключаем рендеринг заставки на GPU
-            // Безопасно запрашиваем системные разрешения Bluetooth/Location
+        // Запускаем аппаратный OpacityAnimator
+        ScriptAction {
+            script: splashFadeAnimator.start();
         }
     }
     /**
@@ -236,7 +241,7 @@ ApplicationWindow {
 
             // Запускаем анимационную цепочку ровно на втором кадре готовности GPU.
             // К этому моменту контекст Adreno полностью стабилен и буферы заполнены.
-            if (appWnd.renderedFramesCount === 2) {
+            if (appWnd.renderedFramesCount === 3) {
                 startSequenceAnimation.start();
             }
         }
