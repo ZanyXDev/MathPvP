@@ -40,7 +40,10 @@ ApplicationWindow {
     property real  m_radius: 12
 
     property string sourceTitle:qsTr("Math PvP Duel")
-
+    // Флаг для предотвращения повторного запуска анимации при возврате в приложение
+    property bool isSplashRemoved: false
+    // Флаг-счетчик кадров (Безопасная замена disconnect)
+    property int renderedFramesCount: 0
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
     color: Material.background
@@ -67,53 +70,76 @@ ApplicationWindow {
     height: 720
 
     // ----- Then comes the other properties. There's no predefined order to these.
-    visible: false
+    visible: true // Окно открыто сразу, так как его закрывает оверлей
     visibility: (isMobile) ? Window.FullScreen : Window.Windowed
     flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
     // ----- Qt provided visual children
 
     Item{
+        id:mainScreen
+        anchors.fill: appWnd.contentItem
         Label{
             id:testLabel
             text:qsTr("Test message")
         }
     }
+    footer: ToolBar{
+        id:footerToolBar
+        // 0..6 (рекомендуется 2..4 для футеров)
+        Material.elevation: 3
 
+        // Явный фон обязателен для корректной отрисовки тени
+        Material.background: appWnd.Material.background
+
+        // Чтобы левая/правая тень не обрезалась краями окна
+        anchors.leftMargin: 0
+        anchors.rightMargin: 0
+        opacity: 0.7
+        RowLayout {
+            spacing: 0
+            anchors{
+                fill: parent
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:appVerText
+                z: 1
+                Layout.alignment: Qt.AlignRight
+
+                opacity:0
+
+                text: qsTr("v.")+ appWnd.appVersion + " "
+                font{
+                    family: MFonts.digitalFont.name
+                    pixelSize: 11
+                    bold: true
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+            }
+        }
+    }
     // ВАЖНО: Дублирующая заставка для реализации плавного Fade-эффекта
     Rectangle {
         id: qmlSplashOverlay
         anchors.fill: parent
-        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        color: "green"//appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
         z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
-
-        // Движок Qt Quick обеспечит идеальную плавность Fade-анимации
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 350 // Длительность растворения в миллисекундах
-                easing.type: Easing.OutCubic
-            }
-        }
+        // Оставляем visible: true и opacity: 1.0 по умолчанию
 
         // Защита от случайных кликов пользователя сквозь заставку во время анимации
         MouseArea { anchors.fill: parent }
     }
 
     Component.onCompleted: {
-        // Сигнализируем в Java, что QML-граф готов. Родной сплэш убирается,
-        // но под ним пользователь видит наш qmlSplashOverlay. Переход бесшовен!
-        AndroidUtils.hideSplashScreen();
-
-        // Запускаем мягкое растворение оверлея
-        qmlSplashOverlay.opacity = 0.0;
-
-        // Запрашиваем рантайм-разрешения (они отобразятся уже поверх UI)
 
     }
     //--------------------- non Visual items -------------------------------------
 
-
-
-    // 1. Создаем объекты разрешений на верхнем уровне
+    // Создаем объекты разрешений на верхнем уровне
     BluetoothPermission {
         id: globalBluetoothPermission
         communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
@@ -124,35 +150,56 @@ ApplicationWindow {
         accuracy: LocationPermission.Precise
     }
 
+    // 1. Единая декларативная цепочка стартовой анимации приложения
     SequentialAnimation {
-        id: showAnimation
+        id: startSequenceAnimation
 
+        // Даем Qt Quick 150 мс на стабилизацию Scene Graph перед скрытием системного окна
         PauseAnimation {
-            duration: 1000
+            duration: 150
         }
+
+        // Мгновенно тушим родной Android-сплэш. Под ним сразу виден наш qmlSplashOverlay
+        ScriptAction {
+            script: AndroidUtils.hideSplashScreen();
+        }
+
+        // Пример: Красиво проявляем текст версии с эффектом Bounce (как у вас)
         NumberAnimation {
-            targets: [appVerText]
-            properties: "opacity"
-            from: 0
+            target: appVerText
+            property: "opacity"
+            from: 0.0
             to: 0.8
             duration: 1500
             easing.type: Easing.OutBounce
         }
-
         PauseAnimation {
-            duration: 1000
+            duration: 500
         }
         NumberAnimation {
-            targets: [footerToolBar]
+            target: footerToolBar
             properties: "opacity"
             from: 0.7
             to: 0.4
             duration: 1500
             easing.type: Easing.OutBounce
         }
+        // Финальный этап: Плавно растворяем зеленый/Solarized оверлей заставки
+        NumberAnimation {
+            target: qmlSplashOverlay
+            property: "opacity"
+            from: 1.0
+            to: 0.0
+            duration: 500
+            easing.type: Easing.OutCubic
+        }
 
+        // Когда ВСЯ последовательность шагов завершена:
+        onFinished: {
+            qmlSplashOverlay.visible = false; // Отключаем рендеринг заставки на GPU
+            // Безопасно запрашиваем системные разрешения Bluetooth/Location
+        }
     }
-
     /**
     * @brief Ключевые моменты для Qt6:
     * Аспект         Описание
@@ -176,6 +223,21 @@ ApplicationWindow {
             if (state === Qt.ApplicationSuspended) {
                 console.log(`Current application state ${state}`);
                 AppController.saveSetting();
+            }
+        }
+    }
+    // Фикс для Huawei/Adreno: Ждем, пока Qt гарантированно синхронизирует контекст OpenGL/Vulkan
+    // Безопасный перехват кадров Honor/Huawei без использования аварийного метода disconnect()
+    Connections {
+        target: appWnd
+        function onAfterSynchronizing() {
+            // Считаем кадры синхронизации Scene Graph
+            appWnd.renderedFramesCount++;
+
+            // Запускаем анимационную цепочку ровно на втором кадре готовности GPU.
+            // К этому моменту контекст Adreno полностью стабилен и буферы заполнены.
+            if (appWnd.renderedFramesCount === 2) {
+                startSequenceAnimation.start();
             }
         }
     }
