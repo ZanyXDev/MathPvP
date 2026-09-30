@@ -5,22 +5,21 @@ import org.qtproject.qt.android.bindings.QtActivity;
 import androidx.core.splashscreen.SplashScreen;
 
 public class MainActivity extends QtActivity {
-    // Флаг готовности интерфейса Qt
     private static boolean isQtRendered = false;
 
-    // Статический метод, который мы вызовем из C++
+    // Этот метод вызваем из C++
     public static void setQtRendered() {
         isQtRendered = true;
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Устанавливаем сплэш-скрин
+        // Устанавливаем официальный SplashScreen API от Google
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
 
         super.onCreate(savedInstanceState);
 
-        // Удерживаем сплэш на экране, пока флаг isQtRendered равен false
+        // Блокируем скрытие сплэша, пока флаг равен false
         splashScreen.setKeepOnScreenCondition(new SplashScreen.KeepOnScreenCondition() {
             @Override
             public boolean shouldKeepOnScreen() {

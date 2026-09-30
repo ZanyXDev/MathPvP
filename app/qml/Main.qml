@@ -67,91 +67,51 @@ ApplicationWindow {
     height: 720
 
     // ----- Then comes the other properties. There's no predefined order to these.
-    visible: true
+    visible: false
     visibility: (isMobile) ? Window.FullScreen : Window.Windowed
     flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
     // ----- Qt provided visual children
 
-    // 2. Инициализируем наш кастомный попап из отдельного файла
-    StartupPermissionPopup {
-        id: startupPopup
-
-        // Передаем свойства внутрь компонента
-        btPermission: globalBluetoothPermission
-        locPermission: globalLocationPermission
-
-        // Обрабатываем сигналы исхода проверки
-        onPermissionsGranted: {
-            statusText.text = "Все разрешения получены!\nДоступна сетевая игра."
-            statusText.color = "green"
-            //networkButton.enabled = true
-        }
-
-        onPermissionsDenied: {
-            statusText.text = "Ограниченный режим.\nДоступна только локальная игра с AI ботом 🤖"
-            statusText.color = "orange"
-            // networkButton.enabled = false
+    Item{
+        Label{
+            id:testLabel
+            text:qsTr("Test message")
         }
     }
 
-    ColumnLayout{
-        id:testLayout
-        spacing: appWnd.baseSpacing
-        Label {
-            id: statusText
-            text: "Ожидание завершения проверки..."
-            font.pointSize: 16
-            horizontalAlignment: Text.AlignHCenter
-        }
-        Item{
-            id:topSpacer
-            Layout.fillHeight:true
-        }
-        Button{
-            id:hostButton
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 128
-            implicitHeight: 42
-            Material.elevation: 4
-            text:qsTr("Host")
-            onClicked: {
-                console.log(`Host Button clicked`)
+    // ВАЖНО: Дублирующая заставка для реализации плавного Fade-эффекта
+    Rectangle {
+        id: qmlSplashOverlay
+        anchors.fill: parent
+        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
+
+        // Движок Qt Quick обеспечит идеальную плавность Fade-анимации
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 350 // Длительность растворения в миллисекундах
+                easing.type: Easing.OutCubic
             }
         }
-        Button{
-            id:discoverButton
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 128
-            implicitHeight: 42
-            Material.elevation: 4
-            text:qsTr("Discover")
-            onClicked: {
-                console.log(`Discover Button clicked`)
-            }
-        }
-        Item{
-            id:bottomSpacer
-            Layout.fillHeight:true
-        }
+
+        // Защита от случайных кликов пользователя сквозь заставку во время анимации
+        MouseArea { anchors.fill: parent }
     }
+
     Component.onCompleted: {
+        // Сигнализируем в Java, что QML-граф готов. Родной сплэш убирается,
+        // но под ним пользователь видит наш qmlSplashOverlay. Переход бесшовен!
+        AndroidUtils.hideSplashScreen();
+
+        // Запускаем мягкое растворение оверлея
+        qmlSplashOverlay.opacity = 0.0;
+
+        // Запрашиваем рантайм-разрешения (они отобразятся уже поверх UI)
 
     }
     //--------------------- non Visual items -------------------------------------
 
-    // Вместо этого используем отложенную инициализацию.
-    // Она сработает, когда окно гарантированно зарегистрируется в WindowManager смартфона.
-    Timer {
-        id: safetyStartupTimer
-        interval: 350 // задержка в миллисекундах для безопасной отрисовки UI
-        running: true
-        repeat: false
-        onTriggered: {
-            console.log("Окно успешно отрисовано. Запуск проверки разрешений...");
-            startupPopup.open()
-            startupPopup.startCheckChain()
-        }
-    }
+
 
     // 1. Создаем объекты разрешений на верхнем уровне
     BluetoothPermission {
