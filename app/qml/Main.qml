@@ -42,8 +42,7 @@ ApplicationWindow {
     property string sourceTitle:qsTr("Math PvP Duel")
     // Флаг для предотвращения повторного запуска анимации при возврате в приложение
     property bool isSplashRemoved: false
-    // Флаг-счетчик кадров (Безопасная замена disconnect)
-    property int renderedFramesCount: 0
+
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
     color: Material.background
@@ -122,7 +121,7 @@ ApplicationWindow {
             }
         }
     }
-    // ВАЖНО: Дублирующая заставка для реализации плавного Fade-эффекта
+    // Дублирующая заставка для реализации плавного Fade-эффекта
     Rectangle {
         id: qmlSplashOverlay
         anchors.fill: parent
@@ -138,19 +137,35 @@ ApplicationWindow {
 
     }
     //--------------------- non Visual items -------------------------------------
+    // Единая декларативная цепочка стартовой анимации приложения
+    SequentialAnimation {
+        id: startSequenceAnimation
 
-    // Создаем объекты разрешений на верхнем уровне
-    BluetoothPermission {
-        id: globalBluetoothPermission
-        communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
+        // Шаг 1: Небольшая пауза для разгрузки потока рендеринга
+        PauseAnimation { duration: 200 }
+
+        // Шаг 2: В одну миллисекунду тушим нативный сплэш и НАЧИНАЕМ растворять QML оверлей
+        ParallelAnimation {
+            ScriptAction {
+                script: AndroidUtils.hideSplashScreen();
+            }
+            ScriptAction {
+                script: splashFadeAnimator.start();
+            }
+        }
+
+        // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
+        NumberAnimation {
+            target: appVerText
+            property: "opacity"
+            from: 0.0
+            to: 0.8
+            duration: 1200
+            easing.type: Easing.OutBounce
+        }
     }
 
-    LocationPermission {
-        id: globalLocationPermission
-        accuracy: LocationPermission.Precise
-    }
-
-    // 1. Используем OpacityAnimator вместо NumberAnimation.
+    // Используем OpacityAnimator вместо NumberAnimation.
     // Он рендерится аппаратно на GPU в отдельном Render Thread, что гарантирует плавность.
     OpacityAnimator {
         id: splashFadeAnimator
@@ -167,44 +182,17 @@ ApplicationWindow {
         }
     }
 
-    // Единая декларативная цепочка стартовой анимации приложения
-    SequentialAnimation {
-        id: startSequenceAnimation
-
-        // Даем Qt Quick 300 мс на стабилизацию Scene Graph перед скрытием системного окна
-        PauseAnimation { duration: 300 }
-
-        // Мгновенно тушим родной Android-сплэш. Под ним сразу виден наш qmlSplashOverlay
-        ScriptAction {
-            script: AndroidUtils.hideSplashScreen();
-        }
-
-        // Пример: Красиво проявляем текст версии с эффектом Bounce (как у вас)
-        NumberAnimation {
-            target: appVerText
-            property: "opacity"
-            from: 0.0
-            to: 0.8
-            duration: 1500
-            easing.type: Easing.OutBounce
-        }
-        PauseAnimation { duration: 300 }
-        NumberAnimation {
-            target: footerToolBar
-            properties: "opacity"
-            from: 0.7
-            to: 0.4
-            duration: 1500
-            easing.type: Easing.OutBounce
-        }
-        // Даем зафиксировать зеленый экран на 300 мс (чтобы глаз привык и подготовился к Fade)
-        PauseAnimation { duration: 300 }
-
-        // Запускаем аппаратный OpacityAnimator
-        ScriptAction {
-            script: splashFadeAnimator.start();
-        }
+    // Создаем объекты разрешений на верхнем уровне
+    BluetoothPermission {
+        id: globalBluetoothPermission
+        communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
     }
+
+    LocationPermission {
+        id: globalLocationPermission
+        accuracy: LocationPermission.Precise
+    }
+
     /**
     * @brief Ключевые моменты для Qt6:
     * Аспект         Описание
@@ -231,17 +219,15 @@ ApplicationWindow {
             }
         }
     }
-    // Фикс для Huawei/Adreno: Ждем, пока Qt гарантированно синхронизирует контекст OpenGL/Vulkan
-    // Безопасный перехват кадров Honor/Huawei без использования аварийного метода disconnect()
+    // Ловим момент, когда графический контекст GPU Adreno на 100% готов к выводу пикселей
     Connections {
         target: appWnd
-        function onAfterSynchronizing() {
-            // Считаем кадры синхронизации Scene Graph
-            appWnd.renderedFramesCount++;
 
-            // Запускаем анимационную цепочку ровно на втором кадре готовности GPU.
-            // К этому моменту контекст Adreno полностью стабилен и буферы заполнены.
-            if (appWnd.renderedFramesCount === 3) {
+        function onSceneGraphInitialized() {
+            if (!appWnd.isSplashRemoved) {
+                appWnd.isSplashRemoved = true;
+
+                // Запускаем стартовый таймлайн. Теперь это абсолютно безопасно!
                 startSequenceAnimation.start();
             }
         }
