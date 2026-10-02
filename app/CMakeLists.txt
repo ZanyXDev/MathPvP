@@ -7,6 +7,9 @@ set(QML_FILES
     qml/MFonts.qml
     qml/MColors.qml
     qml/StartupPermissionPopup.qml
+    qml/MockBluetoothPermission.qml
+    qml/MockLocationPermission.qml
+    qml/ShowRationalePopup.qml
 )
 
 set_source_files_properties(qml/MColors.qml
@@ -48,6 +51,7 @@ qt_add_qml_module(${APP_NAME}
         QtQml
         QtQuick
         QtQuick.Controls
+
 )
 
 target_compile_definitions(${APP_NAME} PRIVATE

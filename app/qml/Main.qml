@@ -44,6 +44,10 @@ ApplicationWindow {
     property bool isSplashRemoved: false
     property bool isShowRationaleAlert:false
 
+    // Mock элементы
+
+    property var globalBluetoothPermission: btLoader.item
+    property var globalLocationPermission: locLoader.item
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
     color: Material.background
@@ -179,6 +183,11 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent }
     }
 
+    // --------------------------------- Popups ----------------------------------
+    ShowRationalePopup{
+        id:rationalPopup
+    }
+    // ---------------------------------------------------------------------------
     Component.onCompleted: {
 
     }
@@ -229,15 +238,40 @@ ApplicationWindow {
         }
     }
 
-    // Создаем объекты разрешений на верхнем уровне
-    BluetoothPermission {
-        id: globalBluetoothPermission
-        communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
+    Loader {
+        id: btLoader
+        active: true
+        // Выбираем компонент в зависимости от флага дебага
+        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockBtComponent : realBtComponent
+
+        Component {
+            id: mockBtComponent
+            MockBluetoothPermission {} // Наш кастомный файл
+        }
+        Component {
+            id: realBtComponent
+            BluetoothPermission {
+                communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
+            }
+        }
     }
 
-    LocationPermission {
-        id: globalLocationPermission
-        accuracy: LocationPermission.Precise
+    // --- ЗАГРУЗЧИК ЛОКАЦИИ ---
+    Loader {
+        id: locLoader
+        active: true
+        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockLocComponent : realLocComponent
+
+        Component {
+            id: mockLocComponent
+            MockLocationPermission {} // Наш кастомный файл
+        }
+        Component {
+            id: realLocComponent
+            LocationPermission {
+                accuracy: LocationPermission.Precise
+            }
+        }
     }
 
     /**
@@ -257,6 +291,7 @@ ApplicationWindow {
             AndroidUtils.showToast(message, false)
         }
     }
+
     Connections {
         target: Qt.application
         function onStateChanged(state) {
@@ -266,6 +301,7 @@ ApplicationWindow {
             }
         }
     }
+
     // Ловим момент, когда графический контекст GPU Adreno на 100% готов к выводу пикселей
     Connections {
         target: appWnd
@@ -274,20 +310,25 @@ ApplicationWindow {
             if (!appWnd.isSplashRemoved) {
                 appWnd.isSplashRemoved = true;
 
-                // Запускаем стартовый таймлайн. Теперь это абсолютно безопасно!
+                // Запускаем стартовый таймлайн.
                 startSequenceAnimation.start();
             }
         }
     }
 
     function requestPermissions() {
+        // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
+        if (!globalBluetoothPermission || !globalLocationPermission) return;
+
         let msg = `globalBluetoothPermission.status: ${globalBluetoothPermission.status}, globalLocationPermission.status: ${globalLocationPermission.status}`
         console.log(msg)
 
-        if ( (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined) ||
-                (globalLocationPermission.status === Qt.PermissionStatus.Undetermined) ){
-            console.log("First start Permissions not requests. Need show rationale msg")
+        if (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined ||
+                globalLocationPermission.status === Qt.PermissionStatus.Undetermined) {
+
+            console.log("First start or Undetermined. Showing rationale msg.")
             isShowRationaleAlert = true
+            rationalPopup.open()
         }
     }
 }
