@@ -84,6 +84,7 @@ int main(int argc, char *argv[])
     //qDebug() << "[APP.CPP] QML import paths:" << engine.importPathList();
 #endif
 
+#ifdef QT_DEBUG
     // Перехватываем ошибку загрузки, если синглтоны MColors или MFonts сломались
     // Этот коннект выведет в консоль Qt Creator точную строку и файл, где допущена ошибка!
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
@@ -94,6 +95,14 @@ int main(int argc, char *argv[])
                          QCoreApplication::exit(-1);
                      },
                      Qt::QueuedConnection);
+#else
+    QObject::connect(
+        &engine, &QQmlApplicationEngine::objectCreated,
+        &app, [url](const QObject *obj, const QUrl &objUrl) {
+            if (!obj && url == objUrl) QCoreApplication::exit(-1);
+        },
+        Qt::QueuedConnection);
+#endif
     /**
      * @brief В то время как синглтоны могут использоваться для передачи состояния на QML, они расточительны,
      * когда состояние необходимо только для первоначальной настройки приложения.
