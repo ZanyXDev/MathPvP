@@ -74,6 +74,25 @@ ApplicationWindow {
     flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
     // ----- Qt provided visual children
 
+    header: ToolBar{
+        // 0..6 (рекомендуется 2..4 для футеров)
+        Material.elevation: 3
+
+        // Явный фон обязателен для корректной отрисовки тени
+        Material.background: appWnd.Material.background
+
+        // Чтобы левая/правая тень не обрезалась краями окна
+        anchors.leftMargin: 0
+        anchors.rightMargin: 0
+        opacity: 0.7
+        RowLayout {
+            spacing: appWnd.baseSpacing
+            anchors{
+                fill: parent
+            }
+        }
+    }
+    //topPadding: appWnd.padding
     Item{
         id:mainScreen
         anchors.fill: appWnd.contentItem
