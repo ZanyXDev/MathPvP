@@ -183,6 +183,11 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent }
     }
 
+    // --------------------------------- Popups ----------------------------------
+    ShowRationalePopup{
+        id:rationalPopup
+    }
+    // ---------------------------------------------------------------------------
     Component.onCompleted: {
 
     }
@@ -323,6 +328,7 @@ ApplicationWindow {
 
             console.log("First start or Undetermined. Showing rationale msg.")
             isShowRationaleAlert = true
+            rationalPopup.open()
         }
     }
 }
