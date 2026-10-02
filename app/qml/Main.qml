@@ -42,6 +42,7 @@ ApplicationWindow {
     property string sourceTitle:qsTr("Math PvP Duel")
     // Флаг для предотвращения повторного запуска анимации при возврате в приложение
     property bool isSplashRemoved: false
+    property bool isShowRationaleAlert:false
 
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
@@ -90,6 +91,31 @@ ApplicationWindow {
             anchors{
                 fill: parent
             }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:toolBarInfoText
+                z: 1
+                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+                Layout.rightMargin: appWnd.padding
+
+                opacity:0
+
+                text: qsTr("v.")+ appWnd.appVersion + " "
+                font{
+                    family: MFonts.buiraFont
+                    pixelSize: 12
+                    italic: true
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
         }
     }
     //topPadding: appWnd.padding
@@ -126,6 +152,7 @@ ApplicationWindow {
                 id:appVerText
                 z: 1
                 Layout.alignment: Qt.AlignRight
+                Layout.rightMargin: appWnd.padding
 
                 opacity:0
 
@@ -175,7 +202,7 @@ ApplicationWindow {
 
         // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
         NumberAnimation {
-            target: appVerText
+            targets: [toolBarInfoText,appVerText]
             property: "opacity"
             from: 0.0
             to: 0.8
@@ -196,8 +223,9 @@ ApplicationWindow {
 
         // Когда Fade ПОЛНОСТЬЮ завершился:
         onFinished: {
+            console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-            //requestPermissions();             // Безопасно запрашиваем разрешения
+            appWnd.requestPermissions();             // Безопасно запрашиваем разрешения
         }
     }
 
@@ -249,6 +277,17 @@ ApplicationWindow {
                 // Запускаем стартовый таймлайн. Теперь это абсолютно безопасно!
                 startSequenceAnimation.start();
             }
+        }
+    }
+
+    function requestPermissions() {
+        let msg = `globalBluetoothPermission.status: ${globalBluetoothPermission.status}, globalLocationPermission.status: ${globalLocationPermission.status}`
+        console.log(msg)
+
+        if ( (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined) ||
+                (globalLocationPermission.status === Qt.PermissionStatus.Undetermined) ){
+            console.log("First start Permissions not requests. Need show rationale msg")
+            isShowRationaleAlert = true
         }
     }
 }
