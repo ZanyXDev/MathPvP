@@ -48,6 +48,8 @@ qt_add_qml_module(${APP_NAME}
         QtQml
         QtQuick
         QtQuick.Controls
+        QML_FILES qml/MockBluetoothPermission.qml
+        QML_FILES qml/MockLocationPermission.qml
 )
 
 target_compile_definitions(${APP_NAME} PRIVATE
