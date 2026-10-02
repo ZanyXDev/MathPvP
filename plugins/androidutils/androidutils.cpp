@@ -1,7 +1,7 @@
 #include "androidutils.h"
 
 #ifdef Q_OS_ANDROID
-#include <QJniObject>      // ✅ для QNativeInterface::QAndroidApplication
+#include <QJniObject>      //  для QNativeInterface::QAndroidApplication
 #include <QCoreApplication>
 #endif
 
@@ -48,6 +48,16 @@ void AndroidUtils::showToast(const QString &message, bool isLong)
     });
 #else
     qDebug() << "Toast (Desktop emulation):" << message;
+#endif
+}
+
+void AndroidUtils::hideSplashScreen()
+{
+#if defined(Q_OS_ANDROID)
+    QJniObject::callStaticMethod<void>(
+        "io/github/zanyxdev/mathpvp/MainActivity",
+        "setQtRendered"
+        );
 #endif
 }
 

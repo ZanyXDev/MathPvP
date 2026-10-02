@@ -29,7 +29,9 @@ ApplicationWindow {
     // Свойство-флаг для режима отладки
     property bool isDebugMode
 
-    property bool isDark: true
+    // Автоматическое динамическое определение темы в Qt 6.11+
+    property bool isDark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+
 
     ///TODO add load/save in app Settings
     // Theme selection
@@ -38,6 +40,9 @@ ApplicationWindow {
     property real  m_radius: 12
 
     property string sourceTitle:qsTr("Math PvP Duel")
+    // Флаг для предотвращения повторного запуска анимации при возврате в приложение
+    property bool isSplashRemoved: false
+    property bool isShowRationaleAlert:false
 
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
@@ -50,7 +55,7 @@ ApplicationWindow {
     Material.background: isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
     Material.foreground: isDark ? MColors.solarizedBase0 : MColors.solarizedBase00
     Material.primary:    isDark ? MColors.solarizedCyan : MColors.solarizedBlue
-    Material.accent:     isDark ? MColors.solarizedOrange : MColors.solarizedRed
+    Material.accent:     isDark ? MColors.solarizedBlue : MColors.solarizedCyan
 
     // ----- Signal declarations
 
@@ -61,97 +66,170 @@ ApplicationWindow {
     * для адаптации под удлиненные экраны 18:9 можно использовать размер фрейма 360×720.
     * Размер фрейма для приложения на системе IOS чаще всего используется 375×812.
     */
-    width: 720
-    height: 360
+    width: 360
+    height: 720
 
     // ----- Then comes the other properties. There's no predefined order to these.
-    visible: true
+    visible: true // Окно открыто сразу, так как его закрывает оверлей
     visibility: (isMobile) ? Window.FullScreen : Window.Windowed
     flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
     // ----- Qt provided visual children
 
-    // 2. Инициализируем наш кастомный попап из отдельного файла
-    StartupPermissionPopup {
-        id: startupPopup
+    header: ToolBar{
+        // 0..6 (рекомендуется 2..4 для футеров)
+        Material.elevation: 3
 
-        // Передаем свойства внутрь компонента
-        btPermission: globalBluetoothPermission
-        locPermission: globalLocationPermission
+        // Явный фон обязателен для корректной отрисовки тени
+        Material.background: appWnd.Material.background
 
-        // Обрабатываем сигналы исхода проверки
-        onPermissionsGranted: {
-            statusText.text = "Все разрешения получены!\nДоступна сетевая игра."
-            statusText.color = "green"
-            //networkButton.enabled = true
-        }
+        // Чтобы левая/правая тень не обрезалась краями окна
+        anchors.leftMargin: 0
+        anchors.rightMargin: 0
+        opacity: 0.7
+        RowLayout {
+            spacing: appWnd.baseSpacing
+            anchors{
+                fill: parent
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:toolBarInfoText
+                z: 1
+                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+                Layout.rightMargin: appWnd.padding
 
-        onPermissionsDenied: {
-            statusText.text = "Ограниченный режим.\nДоступна только локальная игра с AI ботом 🤖"
-            statusText.color = "orange"
-            // networkButton.enabled = false
-        }
-    }
+                opacity:0
 
-    ColumnLayout{
-        id:testLayout
-        spacing: appWnd.baseSpacing
-        Label {
-            id: statusText
-            text: "Ожидание завершения проверки..."
-            font.pointSize: 16
-            horizontalAlignment: Text.AlignHCenter
-        }
-        Item{
-            id:topSpacer
-            Layout.fillHeight:true
-        }
-        Button{
-            id:hostButton
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 128
-            implicitHeight: 42
-            Material.elevation: 4
-            text:qsTr("Host")
-            onClicked: {
-                console.log(`Host Button clicked`)
+                text: qsTr("v.")+ appWnd.appVersion + " "
+                font{
+                    family: MFonts.buiraFont
+                    pixelSize: 12
+                    italic: true
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
             }
         }
-        Button{
-            id:discoverButton
-            Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 128
-            implicitHeight: 42
-            Material.elevation: 4
-            text:qsTr("Discover")
-            onClicked: {
-                console.log(`Discover Button clicked`)
-            }
-        }
-        Item{
-            id:bottomSpacer
-            Layout.fillHeight:true
+    }
+    //topPadding: appWnd.padding
+    Item{
+        id:mainScreen
+        anchors.fill: appWnd.contentItem
+        Label{
+            id:testLabel
+            text:qsTr("Test message")
         }
     }
+    footer: ToolBar{
+        id:footerToolBar
+        // 0..6 (рекомендуется 2..4 для футеров)
+        Material.elevation: 3
+
+        // Явный фон обязателен для корректной отрисовки тени
+        Material.background: appWnd.Material.background
+
+        // Чтобы левая/правая тень не обрезалась краями окна
+        anchors.leftMargin: 0
+        anchors.rightMargin: 0
+        opacity: 0.7
+        RowLayout {
+            spacing: 0
+            anchors{
+                fill: parent
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:appVerText
+                z: 1
+                Layout.alignment: Qt.AlignRight
+                Layout.rightMargin: appWnd.padding
+
+                opacity:0
+
+                text: qsTr("v.")+ appWnd.appVersion + " "
+                font{
+                    family: MFonts.digitalFont.name
+                    pixelSize: 11
+                    bold: true
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+            }
+        }
+    }
+    // Дублирующая заставка для реализации плавного Fade-эффекта
+    Rectangle {
+        id: qmlSplashOverlay
+        anchors.fill: parent
+        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
+        // Оставляем visible: true и opacity: 1.0 по умолчанию
+
+        // Защита от случайных кликов пользователя сквозь заставку во время анимации
+        MouseArea { anchors.fill: parent }
+    }
+
     Component.onCompleted: {
 
     }
     //--------------------- non Visual items -------------------------------------
+    // Единая декларативная цепочка стартовой анимации приложения
+    SequentialAnimation {
+        id: startSequenceAnimation
 
-    // Вместо этого используем отложенную инициализацию.
-    // Она сработает, когда окно гарантированно зарегистрируется в WindowManager смартфона.
-    Timer {
-        id: safetyStartupTimer
-        interval: 350 // задержка в миллисекундах для безопасной отрисовки UI
-        running: true
-        repeat: false
-        onTriggered: {
-            console.log("Окно успешно отрисовано. Запуск проверки разрешений...");
-            startupPopup.open()
-            startupPopup.startCheckChain()
+        // Шаг 1: Небольшая пауза для разгрузки потока рендеринга
+        PauseAnimation { duration: 200 }
+
+        // Шаг 2: В одну миллисекунду тушим нативный сплэш и НАЧИНАЕМ растворять QML оверлей
+        ParallelAnimation {
+            ScriptAction {
+                script: AndroidUtils.hideSplashScreen();
+            }
+            ScriptAction {
+                script: splashFadeAnimator.start();
+            }
+        }
+
+        // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
+        NumberAnimation {
+            targets: [toolBarInfoText,appVerText]
+            property: "opacity"
+            from: 0.0
+            to: 0.8
+            duration: 1200
+            easing.type: Easing.OutBounce
         }
     }
 
-    // 1. Создаем объекты разрешений на верхнем уровне
+    // Используем OpacityAnimator вместо NumberAnimation.
+    // Он рендерится аппаратно на GPU в отдельном Render Thread, что гарантирует плавность.
+    OpacityAnimator {
+        id: splashFadeAnimator
+        target: qmlSplashOverlay
+        from: 1.0
+        to: 0.0
+        duration: 600 // Заметная глазу длительность
+        easing.type: Easing.OutCubic
+
+        // Когда Fade ПОЛНОСТЬЮ завершился:
+        onFinished: {
+            console.log("OpacityAnimator finished")
+            qmlSplashOverlay.visible = false; // Отключаем заставку
+            appWnd.requestPermissions();             // Безопасно запрашиваем разрешения
+        }
+    }
+
+    // Создаем объекты разрешений на верхнем уровне
     BluetoothPermission {
         id: globalBluetoothPermission
         communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
@@ -160,35 +238,6 @@ ApplicationWindow {
     LocationPermission {
         id: globalLocationPermission
         accuracy: LocationPermission.Precise
-    }
-
-    SequentialAnimation {
-        id: showAnimation
-
-        PauseAnimation {
-            duration: 1000
-        }
-        NumberAnimation {
-            targets: [appVerText]
-            properties: "opacity"
-            from: 0
-            to: 0.8
-            duration: 1500
-            easing.type: Easing.OutBounce
-        }
-
-        PauseAnimation {
-            duration: 1000
-        }
-        NumberAnimation {
-            targets: [footerToolBar]
-            properties: "opacity"
-            from: 0.7
-            to: 0.4
-            duration: 1500
-            easing.type: Easing.OutBounce
-        }
-
     }
 
     /**
@@ -215,6 +264,30 @@ ApplicationWindow {
                 console.log(`Current application state ${state}`);
                 AppController.saveSetting();
             }
+        }
+    }
+    // Ловим момент, когда графический контекст GPU Adreno на 100% готов к выводу пикселей
+    Connections {
+        target: appWnd
+
+        function onSceneGraphInitialized() {
+            if (!appWnd.isSplashRemoved) {
+                appWnd.isSplashRemoved = true;
+
+                // Запускаем стартовый таймлайн. Теперь это абсолютно безопасно!
+                startSequenceAnimation.start();
+            }
+        }
+    }
+
+    function requestPermissions() {
+        let msg = `globalBluetoothPermission.status: ${globalBluetoothPermission.status}, globalLocationPermission.status: ${globalLocationPermission.status}`
+        console.log(msg)
+
+        if ( (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined) ||
+                (globalLocationPermission.status === Qt.PermissionStatus.Undetermined) ){
+            console.log("First start Permissions not requests. Need show rationale msg")
+            isShowRationaleAlert = true
         }
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Solarized Light (Base3) -->
+    <color name="solarized_light_bg">#fdf6e3</color>
+    <!-- Solarized Dark (Base03) -->
+    <color name="solarized_dark_bg">#002b36</color>
+</resources>

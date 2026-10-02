@@ -8,6 +8,7 @@ buildscript {
         //noinspection AndroidGradlePluginVersion
         classpath 'com.android.tools.build:gradle:9.0.0'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0"
+
     }
 }
 
@@ -24,6 +25,8 @@ dependencies {
     implementation 'androidx.core:core:1.17.0'
     // Последняя стабильная версия библиотеки на вторую половину 2026 года
     implementation("com.google.android.gms:play-services-nearby:19.5.0")
+    // официальная библиотека совместимости Jetpack androidx.core:core-splashscreen
+    implementation "androidx.core:core-splashscreen:1.0.1"
 }
 
 android {

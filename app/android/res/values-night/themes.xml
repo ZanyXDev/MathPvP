@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тема Splash Screen — используем библиотеку совместимости -->
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <!-- Задаем фон окна, идентичный фону сплэша -->
+        <item name="android:windowBackground">@color/solarized_dark_bg</item>
+
+        <!-- Внимание: здесь атрибуты пишутся БЕЗ префикса android: -->
+        <item name="windowSplashScreenBackground">@color/solarized_dark_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoTitleBar.Fullscreen</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Основная тема приложения -->
+    <style name="AppTheme.NoTitleBar.Fullscreen" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/solarized_dark_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
