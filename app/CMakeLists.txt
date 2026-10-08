@@ -51,8 +51,21 @@ qt_add_qml_module(${APP_NAME}
         QtQml
         QtQuick
         QtQuick.Controls
+)
+
+qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)
+
+qt_add_translations(${APP_NAME}
+    RESOURCE_PREFIX "/i18n"  # Важно: это создаст виртуальный путь ":/i18n/"
+    TS_FILES
+        i18n/${APP_NAME}_ru_RU.ts
+        i18n/${APP_NAME}_en.ts
+
 
 )
+
+message(STATUS "QT_I18N_SOURCE_LANGUAGE: ${QT_I18N_SOURCE_LANGUAGE}")
+message(STATUS "QT_I18N_TRANSLATED_LANGUAGES: ${QT_I18N_TRANSLATED_LANGUAGES}")
 
 target_compile_definitions(${APP_NAME} PRIVATE
     $<$<CONFIG:Debug>:

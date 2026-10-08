@@ -136,6 +136,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     ShaderTools
     Network
     QuickControls2
+    LinguistTools
 )
 
 qt_standard_project_setup(REQUIRES 6.10)
