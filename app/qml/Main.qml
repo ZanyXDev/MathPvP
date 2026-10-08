@@ -163,8 +163,7 @@ ApplicationWindow {
                 text: qsTr("v.")+ appWnd.appVersion + " "
                 font{
                     family: MFonts.digitalFont.name
-                    pixelSize: 11
-                    bold: true
+                    pixelSize: 12
                 }
                 verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
@@ -186,6 +185,17 @@ ApplicationWindow {
     // --------------------------------- Popups ----------------------------------
     ShowRationalePopup{
         id:rationalPopup
+
+        onAccepted: {
+            let msg = `Request permissions now`
+            console.log( msg )
+            AndroidUtils.showToast(qsTr("Request permissions now. Enable full (Single and Multiuser) game."), false)
+        }
+        onRejected: {
+            let msg = `User dont won't request permissions`
+            console.log( msg )
+            AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
+        }
     }
     // ---------------------------------------------------------------------------
     Component.onCompleted: {
