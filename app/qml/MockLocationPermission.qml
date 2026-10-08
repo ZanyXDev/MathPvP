@@ -1,18 +1,23 @@
 import QtQuick
 
 Item {
-    id: mockLoc
+    id: root
 
     // Имитируем оригинальное свойство (просто сохраняем, чтобы не было ошибок записи)
     property int accuracy: 0
 
     // По умолчанию ставим 0 (Qt.PermissionStatus.Undetermined)
     property int status: Qt.PermissionStatus.Undetermined
-    property int debugPermissionMode: Qt.PermissionStatus.Undetermined
+
 
     function request() {
-        console.log("Mock Location: request() вызван")
-        switch (debugPermissionMode) {
+        console.log("Mock Location: request() вызван")       
+    }
+
+    // Изменение режима симуляции на лету
+    function setPermission(perm) {
+        console.log(`Mock Location: Установлен режим отладки прав в состояние: ${perm}`)
+        switch ( perm ) {
           case Qt.PermissionStatus.Granted:
               console.log("Mock Location: Имитируем успешное предоставление прав");
               status = Qt.PermissionStatus.Granted
@@ -27,20 +32,9 @@ Item {
         }
     }
 
-    // Изменение режима симуляции на лету
-    function setPermission(perm) {
-        console.log(`Mock Location: Установлен режим отладки прав в состояние: ${perm}`)
-        debugPermissionMode = perm
-
-        // Полезное улучшение: если мы принудительно меняем режим из панели отладки,
-        // имеет смысл сразу применить этот статус к текущему, чтобы QML-интерфейс мгновенно перерисовался
-        status = perm
-    }
-
     // Сброс в дефолтное состояние
     function clearPermission() {
-        console.log("Mock Location: Сброс прав в состояние Undetermined")
-        debugPermissionMode = Qt.PermissionStatus.Undetermined
+        console.log("Mock Location: Сброс прав в состояние Undetermined")       
         status = Qt.PermissionStatus.Undetermined
     }
 }

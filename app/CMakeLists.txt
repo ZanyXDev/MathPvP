@@ -7,9 +7,11 @@ set(QML_FILES
     qml/MFonts.qml
     qml/MColors.qml
     qml/StartupPermissionPopup.qml
+    qml/ShowRationaleDialog.qml
     qml/MockBluetoothPermission.qml
     qml/MockLocationPermission.qml
-    qml/ShowRationalePopup.qml
+    qml/LocationManager.qml
+    qml/BluetoothManager.qml
 )
 
 set_source_files_properties(qml/MColors.qml
@@ -50,7 +52,7 @@ qt_add_qml_module(${APP_NAME}
     DEPENDENCIES
         QtQml
         QtQuick
-        QtQuick.Controls
+        QtQuick.Controls        
 )
 
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)

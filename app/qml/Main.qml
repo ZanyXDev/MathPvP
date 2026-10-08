@@ -4,7 +4,6 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQml
-import QtCore
 
 import io.github.zanyxdev.mathpvp
 import io.github.zanyxdev.mathpvp.core
@@ -44,10 +43,6 @@ ApplicationWindow {
     property bool isSplashRemoved: false
     property bool isShowRationaleAlert:false
 
-    // Mock элементы
-
-    property var globalBluetoothPermission: btLoader.item
-    property var globalLocationPermission: locLoader.item
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
     color: Material.background
@@ -182,14 +177,45 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent }
     }
 
-    // --------------------------------- Popups ----------------------------------
-    ShowRationalePopup{
-        id:rationalPopup
+    // ---------------------------------------------------------------------------
+    Component.onCompleted: {
+        console.log("=== Приложение успешно запущено ===")
+
+        // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
+        console.log("Корневое окно:", appWnd)
+
+        if (bluetoothManager ) {
+            console.log("Активный компонент Location разрешений:", bluetoothManager )
+            console.log("Имя объекта (objectName):", bluetoothManager.objectName)
+            console.log("Текущий статус разрешения при старте:", bluetoothManager.status)
+        } else {
+            console.warn("Менеджер разрешений не найден или еще не инициализирован.")
+        }
+
+        if (locationManager ) {
+            console.log("Активный компонент Location разрешений:", locationManager )
+            console.log("Имя объекта (objectName):", locationManager.objectName)
+            console.log("Текущий статус разрешения при старте:", locationManager.status)
+        } else {
+            console.warn("Менеджер разрешений не найден или еще не инициализирован.")
+        }
+        console.log("===================================")
+    }
+    // --------------------------------- Dialogs ----------------------------------
+    ShowRationaleDialog{
+        id:rationalDialog
 
         onAccepted: {
             let msg = `Request permissions now`
             console.log( msg )
+            ///TODO тоаст всплывает повер не закрытого окна запроса разрешений
             AndroidUtils.showToast(qsTr("Request permissions now. Enable full (Single and Multiuser) game."), false)
+
+            if (bluetoothManager.status === Qt.PermissionStatus.Undetermined) {
+                bluetoothManager.requestPermission()
+            } else if (bluetoothManager.status === Qt.PermissionStatus.Denied) {
+                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+            }
         }
         onRejected: {
             let msg = `User dont won't request permissions`
@@ -197,10 +223,7 @@ ApplicationWindow {
             AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
         }
     }
-    // ---------------------------------------------------------------------------
-    Component.onCompleted: {
 
-    }
     //--------------------- non Visual items -------------------------------------
     // Единая декларативная цепочка стартовой анимации приложения
     SequentialAnimation {
@@ -244,44 +267,18 @@ ApplicationWindow {
         onFinished: {
             console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-            appWnd.requestPermissions();             // Безопасно запрашиваем разрешения
+            appWnd.requestPermissions();      // Безопасно запрашиваем разрешения
         }
     }
 
-    Loader {
-        id: btLoader
-        active: true
-        // Выбираем компонент в зависимости от флага дебага
-        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockBtComponent : realBtComponent
-
-        Component {
-            id: mockBtComponent
-            MockBluetoothPermission {} // Наш кастомный файл
-        }
-        Component {
-            id: realBtComponent
-            BluetoothPermission {
-                communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
-            }
-        }
+    BluetoothManager{
+        id:bluetoothManager
+        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
-    // --- ЗАГРУЗЧИК ЛОКАЦИИ ---
-    Loader {
-        id: locLoader
-        active: true
-        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockLocComponent : realLocComponent
-
-        Component {
-            id: mockLocComponent
-            MockLocationPermission {} // Наш кастомный файл
-        }
-        Component {
-            id: realLocComponent
-            LocationPermission {
-                accuracy: LocationPermission.Precise
-            }
-        }
+    LocationManager{
+        id:locationManager
+        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
     /**
@@ -328,17 +325,17 @@ ApplicationWindow {
 
     function requestPermissions() {
         // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
-        if (!globalBluetoothPermission || !globalLocationPermission) return;
+        if (!bluetoothManager || !locationManager) return;
 
-        let msg = `globalBluetoothPermission.status: ${globalBluetoothPermission.status}, globalLocationPermission.status: ${globalLocationPermission.status}`
+        let msg = `bluetoothManager.status: ${bluetoothManager.status}, locationManager.status: ${locationManager.status}`
         console.log(msg)
 
-        if (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined ||
-                globalLocationPermission.status === Qt.PermissionStatus.Undetermined) {
+        if (bluetoothManager.status === Qt.PermissionStatus.Undetermined ||
+                locationManager.status === Qt.PermissionStatus.Undetermined) {
 
             console.log("First start or Undetermined. Showing rationale msg.")
             isShowRationaleAlert = true
-            rationalPopup.open()
+            rationalDialog.open()
         }
     }
 }
