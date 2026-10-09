@@ -41,7 +41,6 @@ ApplicationWindow {
     property string sourceTitle:qsTr("Math PvP Duel")
     // Флаг для предотвращения повторного запуска анимации при возврате в приложение
     property bool isSplashRemoved: false
-    property bool isShowRationaleAlert:false
 
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
@@ -177,19 +176,20 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent }
     }
 
-    // ---------------------------------------------------------------------------
     Component.onCompleted: {
         console.log("=== Приложение успешно запущено ===")
 
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
         console.log("Корневое окно:", appWnd)
 
+        //bluetoothManager.setPermission(Qt.PermissionStatus.Granted);
+        //locationManager.setPermission(Qt.PermissionStatus.Granted);
         if (bluetoothManager ) {
-            console.log("Активный компонент Location разрешений:", bluetoothManager )
+            console.log("Активный компонент Bluetooth разрешений:", bluetoothManager )
             console.log("Имя объекта (objectName):", bluetoothManager.objectName)
             console.log("Текущий статус разрешения при старте:", bluetoothManager.status)
         } else {
-            console.warn("Менеджер разрешений не найден или еще не инициализирован.")
+            console.warn("Менеджер Bluetooth разрешений не найден или еще не инициализирован.")
         }
 
         if (locationManager ) {
@@ -197,10 +197,12 @@ ApplicationWindow {
             console.log("Имя объекта (objectName):", locationManager.objectName)
             console.log("Текущий статус разрешения при старте:", locationManager.status)
         } else {
-            console.warn("Менеджер разрешений не найден или еще не инициализирован.")
+            console.warn("Менеджер Location разрешений не найден или еще не инициализирован.")
         }
         console.log("===================================")
     }
+    // ---------------------------------------------------------------------------
+
     // --------------------------------- Dialogs ----------------------------------
     ShowRationaleDialog{
         id:rationalDialog
@@ -208,12 +210,15 @@ ApplicationWindow {
         onAccepted: {
             let msg = `Request permissions now`
             console.log( msg )
-            ///TODO тоаст всплывает повер не закрытого окна запроса разрешений
-            AndroidUtils.showToast(qsTr("Request permissions now. Enable full (Single and Multiuser) game."), false)
 
             if (bluetoothManager.status === Qt.PermissionStatus.Undetermined) {
                 bluetoothManager.requestPermission()
             } else if (bluetoothManager.status === Qt.PermissionStatus.Denied) {
+                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+            }
+            if (locationManager.status === Qt.PermissionStatus.Undetermined) {
+                locationManager.requestPermission()
+            } else if (locationManager.status === Qt.PermissionStatus.Denied) {
                 console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
             }
         }
@@ -267,7 +272,8 @@ ApplicationWindow {
         onFinished: {
             console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-            appWnd.requestPermissions();      // Безопасно запрашиваем разрешения
+           AndroidUtils.nativeOpenAppSettings()
+            //appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
         }
     }
 
@@ -323,7 +329,7 @@ ApplicationWindow {
         }
     }
 
-    function requestPermissions() {
+    function checkCurrentPermissions() {
         // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
         if (!bluetoothManager || !locationManager) return;
 
@@ -333,8 +339,8 @@ ApplicationWindow {
         if (bluetoothManager.status === Qt.PermissionStatus.Undetermined ||
                 locationManager.status === Qt.PermissionStatus.Undetermined) {
 
-            console.log("First start or Undetermined. Showing rationale msg.")
-            isShowRationaleAlert = true
+            console.log("First start or Permissions undetermined. Showing rationale msg.")
+
             rationalDialog.open()
         }
     }

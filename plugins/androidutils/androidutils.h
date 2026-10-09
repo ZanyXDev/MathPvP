@@ -26,6 +26,7 @@ public:
     // Метод, который мы будем вызывать из QML
     Q_INVOKABLE void showToast(const QString &message, bool isLong = false);
     Q_INVOKABLE void hideSplashScreen();
+    Q_INVOKABLE void nativeOpenAppSettings();
 private:
     /**
      * @brief AndroidUtils

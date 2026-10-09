@@ -14,6 +14,32 @@ Item {
         else  realBt.request()
     }
 
+    function setPermission( perm ) {
+        if ( !isMockMode ) {
+            console.warn("Функция setPermission( perm ) доступна только в Mock-режиме!")
+            return
+        }
+
+        console.log("Выполняем специальное дебаг-действие в " + objectName)
+
+        if (typeof mockBt.setPermission( perm ) === "function") {
+            mockBt.setPermission( perm )
+        }
+    }
+
+    function clearPermission( ) {
+        if ( !isMockMode ) {
+            console.warn("Функция clearPermission() доступна только в Mock-режиме!")
+            return
+        }
+
+        console.log("Выполняем специальное дебаг-действие в " + objectName)
+
+        if (typeof mockBt.clearPermission() === "function") {
+            mockBt.clearPermission()
+        }
+    }
+
     // Объявляем оба объекта статически
     MockBluetoothPermission {
         id: mockBt

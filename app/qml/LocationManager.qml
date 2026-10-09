@@ -13,6 +13,31 @@ Item {
         if ( isMockMode )  mockLoc.request()
         else  realLoc.request()
     }
+    function setPermission( perm ) {
+        if ( !isMockMode ) {
+            console.warn("Функция setPermission( perm ) доступна только в Mock-режиме!")
+            return
+        }
+
+        console.log("Выполняем специальное дебаг-действие в " + objectName)
+
+        if (typeof mockLoc.setPermission( perm ) === "function") {
+            mockLoc.setPermission( perm )
+        }
+    }
+
+    function clearPermission( ) {
+        if ( !isMockMode ) {
+            console.warn("Функция clearPermission() доступна только в Mock-режиме!")
+            return
+        }
+
+        console.log("Выполняем специальное дебаг-действие в " + objectName)
+
+        if (typeof mockLoc.clearPermission() === "function") {
+            mockLoc.clearPermission()
+        }
+    }
 
     // Объявляем оба объекта статически
     MockLocationPermission {
