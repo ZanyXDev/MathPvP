@@ -4,7 +4,6 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQml
-import QtCore
 
 import io.github.zanyxdev.mathpvp
 import io.github.zanyxdev.mathpvp.core
@@ -42,12 +41,7 @@ ApplicationWindow {
     property string sourceTitle:qsTr("Math PvP Duel")
     // Флаг для предотвращения повторного запуска анимации при возврате в приложение
     property bool isSplashRemoved: false
-    property bool isShowRationaleAlert:false
 
-    // Mock элементы
-
-    property var globalBluetoothPermission: btLoader.item
-    property var globalLocationPermission: locLoader.item
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
     color: Material.background
@@ -144,9 +138,32 @@ ApplicationWindow {
         anchors.rightMargin: 0
         opacity: 0.7
         RowLayout {
-            spacing: 0
+            spacing: 2
             anchors{
                 fill: parent
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:btStatusIndicator
+                z: 1
+                Layout.alignment: Qt.AlignRight
+                Layout.rightMargin: appWnd.padding
+
+                opacity:0
+
+                text: (AndroidUtils.isBluetoothOn) ? qsTr("BT on") :qsTr("BT off")
+                // Динамический выбор цвета
+                color: appWnd.getTextColor( AndroidUtils.isBluetoothOn, appWnd.isDark )
+
+                font{
+                    family: MFonts.digitalFont.name
+                    pixelSize: 12
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
             }
             Item{
                 Layout.fillWidth: true
@@ -163,8 +180,7 @@ ApplicationWindow {
                 text: qsTr("v.")+ appWnd.appVersion + " "
                 font{
                     family: MFonts.digitalFont.name
-                    pixelSize: 11
-                    bold: true
+                    pixelSize: 12
                 }
                 verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
@@ -183,14 +199,60 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent }
     }
 
-    // --------------------------------- Popups ----------------------------------
-    ShowRationalePopup{
-        id:rationalPopup
+    Component.onCompleted: {
+        AndroidUtils.checkHardwareStatus
+        console.log("=== Приложение успешно запущено ===")
+
+        // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
+        console.log("Корневое окно:", appWnd)
+
+        //bluetoothManager.setPermission(Qt.PermissionStatus.Granted);
+        //locationManager.setPermission(Qt.PermissionStatus.Granted);
+        if (bluetoothManager ) {
+            console.log("Активный компонент Bluetooth разрешений:", bluetoothManager )
+            console.log("Имя объекта (objectName):", bluetoothManager.objectName)
+            console.log("Текущий статус разрешения при старте:", bluetoothManager.status)
+        } else {
+            console.warn("Менеджер Bluetooth разрешений не найден или еще не инициализирован.")
+        }
+
+        if (locationManager ) {
+            console.log("Активный компонент Location разрешений:", locationManager )
+            console.log("Имя объекта (objectName):", locationManager.objectName)
+            console.log("Текущий статус разрешения при старте:", locationManager.status)
+        } else {
+            console.warn("Менеджер Location разрешений не найден или еще не инициализирован.")
+        }
+        console.log("===================================")
     }
     // ---------------------------------------------------------------------------
-    Component.onCompleted: {
 
+    // --------------------------------- Dialogs ----------------------------------
+    ShowRationaleDialog{
+        id:rationalDialog
+
+        onAccepted: {
+            let msg = `Request permissions now`
+            console.log( msg )
+
+            if (bluetoothManager.status === Qt.PermissionStatus.Undetermined) {
+                bluetoothManager.requestPermission()
+            } else if (bluetoothManager.status === Qt.PermissionStatus.Denied) {
+                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+            }
+            if (locationManager.status === Qt.PermissionStatus.Undetermined) {
+                locationManager.requestPermission()
+            } else if (locationManager.status === Qt.PermissionStatus.Denied) {
+                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+            }
+        }
+        onRejected: {
+            let msg = `User dont won't request permissions`
+            console.log( msg )
+            AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
+        }
     }
+
     //--------------------- non Visual items -------------------------------------
     // Единая декларативная цепочка стартовой анимации приложения
     SequentialAnimation {
@@ -211,7 +273,7 @@ ApplicationWindow {
 
         // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
         NumberAnimation {
-            targets: [toolBarInfoText,appVerText]
+            targets: [toolBarInfoText,btStatusIndicator,appVerText]
             property: "opacity"
             from: 0.0
             to: 0.8
@@ -234,44 +296,18 @@ ApplicationWindow {
         onFinished: {
             console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-            appWnd.requestPermissions();             // Безопасно запрашиваем разрешения
+            appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
         }
     }
 
-    Loader {
-        id: btLoader
-        active: true
-        // Выбираем компонент в зависимости от флага дебага
-        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockBtComponent : realBtComponent
-
-        Component {
-            id: mockBtComponent
-            MockBluetoothPermission {} // Наш кастомный файл
-        }
-        Component {
-            id: realBtComponent
-            BluetoothPermission {
-                communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
-            }
-        }
+    BluetoothManager{
+        id:bluetoothManager
+        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
-    // --- ЗАГРУЗЧИК ЛОКАЦИИ ---
-    Loader {
-        id: locLoader
-        active: true
-        sourceComponent: ( appWnd.isDebugMode && !appWnd.isMobile ) ? mockLocComponent : realLocComponent
-
-        Component {
-            id: mockLocComponent
-            MockLocationPermission {} // Наш кастомный файл
-        }
-        Component {
-            id: realLocComponent
-            LocationPermission {
-                accuracy: LocationPermission.Precise
-            }
-        }
+    LocationManager{
+        id:locationManager
+        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
     /**
@@ -316,19 +352,28 @@ ApplicationWindow {
         }
     }
 
-    function requestPermissions() {
-        // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
-        if (!globalBluetoothPermission || !globalLocationPermission) return;
+    function getTextColor( isEnable, isDark ){
+        if (isEnable ){
+            return isDark ? Material.accent : Material.foreground
+        }
+        // Если выключен/disabled — Material-прозрачность от текущего foreground
+        // Qt.alpha(Material.foreground, MColors.alphaDisabledText)
+        return MColors.getDisabledColor(Material.foreground, MColors.alphaDisabledText)
+    }
 
-        let msg = `globalBluetoothPermission.status: ${globalBluetoothPermission.status}, globalLocationPermission.status: ${globalLocationPermission.status}`
+    function checkCurrentPermissions() {
+        // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
+        if (!bluetoothManager || !locationManager) return;
+
+        let msg = `bluetoothManager.status: ${bluetoothManager.status}, locationManager.status: ${locationManager.status}`
         console.log(msg)
 
-        if (globalBluetoothPermission.status === Qt.PermissionStatus.Undetermined ||
-                globalLocationPermission.status === Qt.PermissionStatus.Undetermined) {
+        if (bluetoothManager.status === Qt.PermissionStatus.Undetermined ||
+                locationManager.status === Qt.PermissionStatus.Undetermined) {
 
-            console.log("First start or Undetermined. Showing rationale msg.")
-            isShowRationaleAlert = true
-            rationalPopup.open()
+            console.log("First start or Permissions undetermined. Showing rationale msg.")
+
+            rationalDialog.open()
         }
     }
 }

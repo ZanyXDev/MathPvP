@@ -5,6 +5,8 @@
 #include <QVariant>
 #include <QVariantMap>
 #include <QDir>
+#include <QTranslator>
+#include <QLocale>
 
 #ifdef QT_DEBUG
 #include <QtCore/QLoggingCategory>
@@ -25,6 +27,9 @@
   * total_agent_loops_until_giving_up = 13_13 
   *
 */
+
+// Required for using the '_L1' string literal.
+using namespace Qt::StringLiterals;
 
 #ifdef QT_DEBUG
 static void scanDirectoryPaths(const QString& path, QStringList& paths) {
@@ -48,6 +53,24 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(ACTIVITY_NAME_STR);
     QCoreApplication::setApplicationVersion(VERSION_STR);
     QGuiApplication app(argc, argv);
+
+    // Получаем текущую системную локаль (например, ru_RU, en_US)
+    QLocale sysLocale = QLocale::system();
+    // Загрузка перевода  приложения
+    QTranslator appTranslator;
+    // Ищет в ресурсах (:/i18n) файлы вида myapp_ru.qm или myapp_ru_RU.qm
+    if (appTranslator.load(sysLocale, QLatin1String(ACTIVITY_NAME_STR), "_"_L1, ":/i18n"_L1)) {
+        app.installTranslator(&appTranslator);
+    } else {
+        qWarning() << "Не удалось загрузить перевод приложения для:" << sysLocale.name();
+    }
+
+    // Загрузка переводов для стандартных элементов Qt (кнопки "ОК", "Отмена" и т.д.)
+    QTranslator qtTranslator;
+    // На мобильных платформах переводы Qt также упаковываются внутрь ресурсов приложения автоматически
+    if (qtTranslator.load(sysLocale, "qt"_L1, "_"_L1, ":/qt-project.org/imports/QtQuick/Controls/i18n"_L1)) {
+        app.installTranslator(&qtTranslator);
+    }
 
 #ifdef QT_DEBUG
     // Правильное разделение через \n, без точки с запятой внутри строки

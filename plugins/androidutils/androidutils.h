@@ -10,6 +10,9 @@ class AndroidUtils : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
+    Q_PROPERTY(bool isBluetoothOn READ isBluetoothOn NOTIFY connectivityChanged)
+    Q_PROPERTY(bool isWifiOn READ isWifiOn NOTIFY connectivityChanged)
+
 public:
 
     /**
@@ -26,6 +29,16 @@ public:
     // Метод, который мы будем вызывать из QML
     Q_INVOKABLE void showToast(const QString &message, bool isLong = false);
     Q_INVOKABLE void hideSplashScreen();
+    Q_INVOKABLE void nativeOpenAppSettings();
+    // Методы для вызова из QML перед стартом Nearby Connections
+    Q_INVOKABLE void checkHardwareStatus();
+
+    bool isBluetoothOn() const;
+    bool isWifiOn() const;
+
+signals:
+    void connectivityChanged();
+
 private:
     /**
      * @brief AndroidUtils
@@ -46,4 +59,5 @@ private:
     explicit AndroidUtils(QObject *parent = nullptr) ;
     // ✅ Атомарный указатель: безопасно читать из любого потока
     inline static QAtomicPointer<AndroidUtils> s_instance{nullptr};
+
 };
