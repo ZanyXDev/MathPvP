@@ -138,9 +138,32 @@ ApplicationWindow {
         anchors.rightMargin: 0
         opacity: 0.7
         RowLayout {
-            spacing: 0
+            spacing: 2
             anchors{
                 fill: parent
+            }
+            Item{
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+            Label {
+                id:btStatusIndicator
+                z: 1
+                Layout.alignment: Qt.AlignRight
+                Layout.rightMargin: appWnd.padding
+
+                opacity:0
+
+                text: (AndroidUtils.isBluetoothOn) ? qsTr("BT on") :qsTr("BT off")
+                // Динамический выбор цвета
+                color: appWnd.getTextColor( AndroidUtils.isBluetoothOn, appWnd.isDark )
+
+                font{
+                    family: MFonts.digitalFont.name
+                    pixelSize: 12
+                }
+                verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
             }
             Item{
                 Layout.fillWidth: true
@@ -177,6 +200,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        AndroidUtils.checkHardwareStatus
         console.log("=== Приложение успешно запущено ===")
 
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
@@ -249,7 +273,7 @@ ApplicationWindow {
 
         // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
         NumberAnimation {
-            targets: [toolBarInfoText,appVerText]
+            targets: [toolBarInfoText,btStatusIndicator,appVerText]
             property: "opacity"
             from: 0.0
             to: 0.8
@@ -272,8 +296,7 @@ ApplicationWindow {
         onFinished: {
             console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-           AndroidUtils.nativeOpenAppSettings()
-            //appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
+            appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
         }
     }
 
@@ -327,6 +350,15 @@ ApplicationWindow {
                 startSequenceAnimation.start();
             }
         }
+    }
+
+    function getTextColor( isEnable, isDark ){
+        if (isEnable ){
+            return isDark ? Material.accent : Material.foreground
+        }
+        // Если выключен/disabled — Material-прозрачность от текущего foreground
+        // Qt.alpha(Material.foreground, MColors.alphaDisabledText)
+        return MColors.getDisabledColor(Material.foreground, MColors.alphaDisabledText)
     }
 
     function checkCurrentPermissions() {

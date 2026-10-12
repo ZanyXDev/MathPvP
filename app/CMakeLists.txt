@@ -52,7 +52,8 @@ qt_add_qml_module(${APP_NAME}
     DEPENDENCIES
         QtQml
         QtQuick
-        QtQuick.Controls        
+        QtQuick.Controls
+        QML_FILES qml/PermissionManager.qml
 )
 
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)
@@ -82,7 +83,7 @@ target_link_libraries(${APP_NAME}
         Qt6::Network
         Qt6::Qml            # Базовый QML движок
         Qt6::Quick          # Необходим для визуального UI <-- обязательно, если есть #include <QQuickWindow>
-        Qt6::QuickControls2 # Необходим для работы Popup и Button
+        Qt6::QuickControls2 # Необходим для работы Popup и Button        
         # Подключаем ваши внутренние модули, чтобы IDE видела весь проект в едином контексте:
         CoreModule
         AndroidUtilsModule

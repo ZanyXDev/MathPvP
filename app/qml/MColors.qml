@@ -10,8 +10,18 @@ QtObject {
     readonly property color solarizedBlue:   "#268bd2"
     readonly property color solarizedCyan:   "#2aa198"
     readonly property color solarizedGreen:  "#859900"
-    readonly property color solarizedBase03: "#002b36"
-    readonly property color solarizedBase3:  "#fdf6e3"
-    readonly property color solarizedBase0:  "#839496"
-    readonly property color solarizedBase00: "#657b83"
+
+    readonly property color solarizedBase03:  "#002b36" // Глубокий темный
+    readonly property color solarizedBase3:   "#fdf6e3" // Чистый светлый
+    readonly property color solarizedBase0:   "#839496" // Текст для темной темы
+    readonly property color solarizedBase00:  "#657b83" // Текст для светлой темы
+
+    // Факторы прозрачности по спецификации Material Design
+    readonly property real alphaDisabledText: 0.38
+    readonly property real alphaDisabledContainer: 0.12
+
+    // Функция для создания правильного заблокированного цвета (смешивание с фоном)
+    function getDisabledColor(foreground, alpha) {
+        return Qt.alpha(foreground, alpha) // Qt Quick автоматически наложит альфу поверх подложки
+    }
 }

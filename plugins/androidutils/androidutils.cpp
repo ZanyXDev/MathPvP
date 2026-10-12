@@ -123,3 +123,74 @@ AndroidUtils::AndroidUtils(QObject *parent)
              << ", instance:" << this
              << ", parent:" << parent;
 }
+
+/**
+ * @brief AndroidUtils::isBluetoothOn
+ * @note Верная сигнатура getAdapter:  в JNI сигнатура метода всегда должна содержать скобки, обозначающие список аргументов.
+ * Поскольку аргументов нет, правильная сигнатура: "()Landroid/bluetooth/BluetoothAdapter;".
+ * Метод serviceString.object() возвращает базовый jobject. Строгая типизация требует явного приведения
+ * к jstring через serviceString.object<jstring>().
+ * Правильная сигнатура у isEnabled: Начиная с Qt 6.4, компилятор может пытаться дедуцировать сигнатуру,
+ * но явное указание "()Z" (метод без аргументов, возвращающий boolean) является наиболее надежным и безопасным способом,
+ * исключающим ошибки компиляции или выполнения.
+ * @return bool status Bluetooth switch
+ */
+
+bool AndroidUtils::isBluetoothOn() const
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid()) return false;
+
+    // Получаем BluetoothManager
+    QJniObject serviceString = QJniObject::fromString("bluetooth");
+    QJniObject manager = activity.callObjectMethod(
+        "getSystemService",
+        "(Ljava/lang/String;)Ljava/lang/Object;",
+        serviceString.object<jstring>() // Явно указываем jstring
+        );
+    if (!manager.isValid()) return false;
+
+    // Получаем BluetoothAdapter
+    // ИСПРАВЛЕНО: добавлены скобки () в сигнатуру метода без аргументов
+    QJniObject adapter = manager.callObjectMethod(
+        "getAdapter",
+        "()Landroid/bluetooth/BluetoothAdapter;"
+        );
+    if (!adapter.isValid()) return false; // Устройство не поддерживает BT
+
+    // Проверяем статус
+    // ИСПРАВЛЕНО: явное указание сигнатуры "()Z" для надежности
+    return static_cast<bool>(adapter.callMethod<jboolean>("isEnabled", "()Z"));
+#else
+    return false; // Для тестов на ПК
+#endif
+}
+
+bool AndroidUtils::isWifiOn() const
+{
+#ifdef Q_OS_ANDROID
+        QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid()) return false;
+
+    // Получаем WifiManager
+    QJniObject serviceString = QJniObject::fromString("wifi");
+    QJniObject wifiManager = activity.callObjectMethod(
+        "getSystemService",
+        "(Ljava/lang/String;)Ljava/lang/Object;",
+        serviceString.object<jstring>() // Явное приведение к jstring
+        );
+    if (!wifiManager.isValid()) return false;
+
+    // Проверяем статус (явная сигнатура "()Z" - нет аргументов, возврат boolean)
+    return static_cast<bool>(wifiManager.callMethod<jboolean>("isWifiEnabled", "()Z"));
+#else
+    return true;
+#endif
+}
+
+void AndroidUtils::checkHardwareStatus()
+{
+    // Принудительно уведомляем QML об обновлении статусов
+    emit connectivityChanged();
+}
