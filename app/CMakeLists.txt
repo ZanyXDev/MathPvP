@@ -116,6 +116,12 @@ if(ANDROID)
         NAME android.permission.ACCESS_NETWORK_STATE
     )
 
+    qt_add_android_permission(${APP_NAME}
+        NAME android.permission.WRITE_EXTERNAL_STORAGE
+        ATTRIBUTES
+            maxSdkVersion 28  # Только для Android 9 и ниже
+    )
+
 endif()
 
 
