@@ -206,23 +206,14 @@ ApplicationWindow {
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
         console.log("Корневое окно:", appWnd)
 
-        //bluetoothManager.setPermission(Qt.PermissionStatus.Granted);
-        //locationManager.setPermission(Qt.PermissionStatus.Granted);
-        if (bluetoothManager ) {
-            console.log("Активный компонент Bluetooth разрешений:", bluetoothManager )
-            console.log("Имя объекта (objectName):", bluetoothManager.objectName)
-            console.log("Текущий статус разрешения при старте:", bluetoothManager.status)
+        if (permManager ) {
+            console.log("Активный компонент разрешений (objectName):", permManager.objectName )
+            console.log("Текущий статус Bluetoth разрешения при старте:", permManager.btPermissionStatus )
+            console.log("Текущий статус Location разрешения при старте:", permManager.locPermissionStatus )
         } else {
-            console.warn("Менеджер Bluetooth разрешений не найден или еще не инициализирован.")
+            console.warn("Менеджер PermissionManager разрешений не найден или еще не инициализирован.")
         }
 
-        if (locationManager ) {
-            console.log("Активный компонент Location разрешений:", locationManager )
-            console.log("Имя объекта (objectName):", locationManager.objectName)
-            console.log("Текущий статус разрешения при старте:", locationManager.status)
-        } else {
-            console.warn("Менеджер Location разрешений не найден или еще не инициализирован.")
-        }
         console.log("===================================")
     }
     // ---------------------------------------------------------------------------
@@ -235,14 +226,14 @@ ApplicationWindow {
             let msg = `Request permissions now`
             console.log( msg )
 
-            if (bluetoothManager.status === Qt.PermissionStatus.Undetermined) {
-                bluetoothManager.requestPermission()
-            } else if (bluetoothManager.status === Qt.PermissionStatus.Denied) {
+            if ( permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined) {
+                permManager.requestBt()
+            } else if (permManager.btPermissionStatus === Qt.PermissionStatus.Denied) {
                 console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
             }
-            if (locationManager.status === Qt.PermissionStatus.Undetermined) {
-                locationManager.requestPermission()
-            } else if (locationManager.status === Qt.PermissionStatus.Denied) {
+            if (permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
+                permManager.requestLoc()
+            } else if (permManager.locPermissionStatus === Qt.PermissionStatus.Denied) {
                 console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
             }
         }
@@ -300,13 +291,9 @@ ApplicationWindow {
         }
     }
 
-    BluetoothManager{
-        id:bluetoothManager
-        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
-    }
 
-    LocationManager{
-        id:locationManager
+    PermissionManager{
+        id:permManager
         isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
@@ -362,14 +349,9 @@ ApplicationWindow {
     }
 
     function checkCurrentPermissions() {
-        // Защита от ситуации, когда лоадеры еще не успели создать объекты в памяти
-        if (!bluetoothManager || !locationManager) return;
 
-        let msg = `bluetoothManager.status: ${bluetoothManager.status}, locationManager.status: ${locationManager.status}`
-        console.log(msg)
-
-        if (bluetoothManager.status === Qt.PermissionStatus.Undetermined ||
-                locationManager.status === Qt.PermissionStatus.Undetermined) {
+        if (permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined ||
+                permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
 
             console.log("First start or Permissions undetermined. Showing rationale msg.")
 

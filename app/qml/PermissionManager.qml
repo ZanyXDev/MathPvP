@@ -4,9 +4,108 @@ import QtCore
 
 Item {
     id: root
-
-    // Внешний интерфейс для остальных компонентов (всегда доступен для qmllint)
-    property int btPermissionStatus: Qt.PermissionStatus.Undetermined
     property bool isMockMode: false
 
+    // Внешние интерфейсы для остальных компонентов (всегда доступен для qmllint)
+    // -------------------- BT свойства -----------------------------
+    property int btPermissionStatus: Qt.PermissionStatus.Undetermined
+    property int mockBTPermissionStatus: Qt.PermissionStatus.Undetermined
+    // Имитируем оригинальное свойство (просто сохраняем, чтобы не было ошибок записи)
+    property int communicationModes: 0
+
+    // -------------------- Location свойства -----------------------------
+    property int locPermissionStatus: Qt.PermissionStatus.Undetermined
+    property int mocLocPermissionStatus:Qt.PermissionStatus.Undetermined
+    // Имитируем оригинальное свойство (просто сохраняем, чтобы не было ошибок записи)
+    property int accuracy: 0
+
+    // --------------------- Bindings --------------------------------------
+    // Динамически перевязываем актуальный статус в зависимости от условий
+    Binding {
+        target: root
+        property: "btPermissionStatus"
+        value: ( root.isMockMode ) ? root.mockBTPermissionStatus : realBt.status
+    }
+    Binding {
+        target: root
+        property: "locPermissionStatus"
+        value: ( root.isMockMode ) ? root.mocLocPermissionStatus : realLoc.status
+    }
+    // --------------------- Real BT and Location object--------------------
+
+    BluetoothPermission {
+        id: realBt
+        objectName: "REAL_ANDROID_BLUETOOTH_SERVICE"
+        communicationModes: BluetoothPermission.Access | BluetoothPermission.Advertise
+    }
+
+    LocationPermission {
+        id: realLoc
+        accuracy: LocationPermission.Precise
+        objectName: "REAL_ANDROID_LOCATION_SERVICE"
+    }
+
+    onIsMockModeChanged:{
+        (isMockMode) ? objectName= "MOCK_SERVICE" : objectName = "REAL_SERVICE"
+    }
+
+    // --------------------- JS function ----------------------------------
+    function requestBt() {
+        if (isMockMode){
+            console.log("Mock BT Permission: request() вызван")
+        }else{
+            console.log("Real BT Permission: request() вызван")
+            realBt.request()
+        }
+    }
+    function requestLoc() {
+        if (isMockMode){
+            console.log("Mock Location Permission: request() вызван")
+        }else{
+            console.log("Real Location Permission: request() вызван")
+            realLoc.request()
+        }
+    }
+    function setPermission( isBTDev, perm ) {
+        if ( !isMockMode ) {
+            console.warn("Функция setPermission() доступна только в Mock-режиме!")
+            return
+        }
+        let devName = ( isBTDev ) ? "Mock Bluetooth" : "Mock Location"
+        let status = Qt.PermissionStatus.Undetermined
+
+        console.log(`Для устройства ${devName}: Установлен режим отладки прав в состояние: ${perm}`)
+        switch ( perm ) {
+        case Qt.PermissionStatus.Granted:
+            console.log(`Для устройства ${devName}: Имитируем успешное предоставление прав`);
+            status = Qt.PermissionStatus.Granted
+            break;
+        case Qt.PermissionStatus.Denied:
+            console.log(`Для устройства ${devName}: Имитируем пользователь не дал разрешение`);
+            status = Qt.PermissionStatus.Denied
+            break;
+        default:
+            console.log(`Для устройства ${devName}: Неизвестное свойство/Ожидание решения`);
+            status = Qt.PermissionStatus.Undetermined
+        }
+        if ( isBTDev ) {
+            mockBTPermissionStatus = status
+        }else{
+            mocLocPermissionStatus = status
+        }
+    }
+
+    function clearPermission( isBTDev ) {
+        if ( !isMockMode ) {
+            console.warn("Функция setPermission() доступна только в Mock-режиме!")
+            return
+        }
+        let devName = ( isBTDev ) ? "Mock Bluetooth" : "Mock Location"
+        console.log(`Для устройства ${devName}: Установлен режим отладки прав в состояние: Qt.PermissionStatus.Undetermined`)
+        if ( isBTDev ) {
+            mockBTPermissionStatus = Qt.PermissionStatus.Undetermined
+        }else{
+            mocLocPermissionStatus = Qt.PermissionStatus.Undetermined
+        }
+    }
 }
