@@ -56,54 +56,59 @@ void AndroidUtils::showToast(const QString &message, bool isLong)
 void AndroidUtils::nativeOpenAppSettings()
 {
 #ifdef Q_OS_ANDROID
-
-    // 1. Получаем строку экшена ACTION_APPLICATION_DETAILS_SETTINGS
-    QJniObject actionSettings = QJniObject::getStaticObjectField(
-        "android/provider/Settings",
-        "ACTION_APPLICATION_DETAILS_SETTINGS",
-        "Ljava/lang/String;"
-        );
-
-    if (!actionSettings.isValid()) return;
-
-    // 2. Получаем имя пакета (Package Name) вашего приложения
+    // 1. Получаем контекст Activity
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    if (!activity.isValid()) return;
+    if (!activity.isValid()) {
+        qWarning() << "[AndroidUtils] Не удалось получить Activity context";
+        return;
+    }
 
-    QJniObject packageName = activity.callObjectMethod("getPackageName", "Ljava/lang/String;");
+    // 2. Получаем имя пакета.
+    // ВАЖНО: Сигнатура метода getPackageName() — "()Ljava/lang/String;", а не "Ljava/lang/String;"
+    QJniObject packageName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+    if (!packageName.isValid()) return;
 
-    // 3. Формируем URI вида "package:com.example.myapp"
-    QJniObject prefix = QJniObject::fromString("package:");
-    QJniObject uriString = QJniObject::callStaticObjectMethod(
-        "java/lang/String",
-        "valueOf",
-        "(Ljava/lang/Object;)Ljava/lang/String;",
-        packageName.object()
-        );
-    // Соединяем "package:" и имя пакета
-    QJniObject fullUriString = prefix.callObjectMethod("concat", "(Ljava/lang/String;)Ljava/lang/String;", uriString.object());
+    // 3. Формируем URI вида "package:io.github.zanyxdev.mathpvp"
+    QString uriString = QStringLiteral("package:") + packageName.toString();
+    QJniObject jUriString = QJniObject::fromString(uriString);
 
-    // 4. Парсим строку в объект android.net.Uri
+    // 4. Парсим строку в android.net.Uri
     QJniObject uri = QJniObject::callStaticObjectMethod(
         "android/net/Uri",
         "parse",
         "(Ljava/lang/String;)Landroid/net/Uri;",
-        fullUriString.object<jstring>()
+        jUriString.object<jstring>()
         );
+    if (!uri.isValid()) return;
 
-    // 5. Создаем интент: new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+    // 5. Получаем константу Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    QJniObject action = QJniObject::getStaticObjectField(
+        "android/provider/Settings",
+        "ACTION_APPLICATION_DETAILS_SETTINGS",
+        "Ljava/lang/String;"
+        );
+    if (!action.isValid()) return;
+
+    // 6. Создаем Intent: new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
     QJniObject intent("android/content/Intent",
                       "(Ljava/lang/String;Landroid/net/Uri;)V",
-                      actionSettings.object<jstring>(),
+                      action.object<jstring>(),
                       uri.object<jobject>());
 
     if (intent.isValid()) {
-        // 6. Запускаем окно настроек приложения
+        // 7. КРИТИЧЕСКИ ВАЖНО: Добавляем флаг FLAG_ACTIVITY_NEW_TASK
+        // Без этого флага Android пытается открыть настройки в текущем стеке задач Qt,
+        // терпит неудачу и мгновенно сворачивает попытку (белая вспышка).
+        const jint FLAG_ACTIVITY_NEW_TASK = 0x10000000;
+        intent.callMethod<void>("addFlags", "(I)V", FLAG_ACTIVITY_NEW_TASK);
+
+        // 8. Запускаем окно настроек
         activity.callMethod<void>("startActivity", "(Landroid/content/Intent;)V", intent.object<jobject>());
     }
 
 #endif
 }
+
 void AndroidUtils::hideSplashScreen()
 {
 #if defined(Q_OS_ANDROID)
