@@ -19,6 +19,9 @@ set_source_files_properties(qml/MColors.qml
 set_source_files_properties(qml/MFonts.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
+set_source_files_properties(qml/PermissionManager.qml
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 # Перечисляем ассеты проекта (картинки и шрифты) для включения в модуль
 set(APP_RESOURCES
     "../assets/fonts/Buira/Buira.otf"
@@ -51,7 +54,7 @@ qt_add_qml_module(${APP_NAME}
     DEPENDENCIES
         QtQml
         QtQuick
-        QtQuick.Controls        
+        QtQuick.Controls
 )
 
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)

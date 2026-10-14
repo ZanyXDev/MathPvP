@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
+import io.github.zanyxdev.mathpvp.androidutils
+
 Page {
   id: root
 
@@ -10,7 +12,7 @@ Page {
 
   // ----- Property Declarations
   // Required properties should be at the top.
-
+  property var rationalDialog
   property int pageIndex: 0
   property bool pageActive: false
 
@@ -44,10 +46,34 @@ Page {
       anchors.fill:parent
       spacing:16
       Button{
+        id:createMathButton
         text:qsTr("Create Math")
+        onClicked:{
+          console.log("Пользователь инициировал поиск Bluetooth...")
+          // Для Google Nearby проверяем ОБА разрешения одновременно
+          let hasBT = (PermissionManager.btPermissionStatus === Qt.PermissionStatus.Granted)
+          let hasLoc = (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Granted)
+
+          if (hasBT && hasLoc) {
+            console.log("Все права есть. Запускаем Google Nearby Connections...")
+            // Вызов  C++ слоя Nearby
+          } else {
+            console.log("Каких-то прав не хватает. Показываем Rationale Dialog.")
+            // Настраиваем текст под контекст Nearby Connections
+
+            // Открываем диалог (объявленный в main.qml через alias)
+            // qsTr("Для обнаружения игроков поблизости Google Nearby требует одновременного доступа к Bluetooth и Геопозиции.")
+            let info = qsTr("To detect nearby players, Google Nearby requires simultaneous access to Bluetooth and location services.")
+            root.rationalDialog.openWithReason( info )
+          }
+        }
       }
       Button{
         text:qsTr("Joint to Math")
+        onClicked:{
+          console.log("Test click Joint to Math")
+          AndroidUtils.nativeOpenAppSettings()
+        }
       }
     }
 

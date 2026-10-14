@@ -119,22 +119,25 @@ ApplicationWindow {
 
     FadeStackLayout {
         id: fadeLayout
-        // Дублирующая заставка для реализации плавного Fade-эффекта
-        Rectangle {
-            id: qmlSplashOverlay
-            //anchors.fill: parent
-            color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
-            z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
-            // Оставляем visible: true и opacity: 1.0 по умолчанию
-            // Защита от случайных кликов пользователя сквозь заставку во время анимации
-            MouseArea { anchors.fill: parent }
-        }
         MenuPage {
+            rationalDialog:rationalDialog
             pageIndex: StackLayout.index // (присоединенное свойство) — указывает порядковый номер конкретного элемента внутри StackLayout.
             pageActive: StackLayout.isCurrentItem //(присоединенное свойство, bool) — сообщает, является ли данный элемент сейчас активным (видимым)
 
             id: menuPage
         }
+    }
+
+    // Дублирующая заставка для реализации плавного Fade-эффекта
+    // Заставка лежит ВНЕ StackLayout, но ниже по коду (значит, она выше по Z-слою)
+    Rectangle {
+        id: qmlSplashOverlay
+        //anchors.fill: parent
+        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
+        // Оставляем visible: true и opacity: 1.0 по умолчанию
+        // Защита от случайных кликов пользователя сквозь заставку во время анимации
+        MouseArea { anchors.fill: parent }
     }
 
     footer: ToolBar{
@@ -200,17 +203,24 @@ ApplicationWindow {
         }
     }
 
-    Component.onCompleted: {
+    /**
+      * @note
+      * Синглтон инициализируется раньше, чем создается ApplicationWindow, и не видит его id.
+    */
+    Component.onCompleted: {        
+        // Как только окно создано, настраиваем  синглтон
+        PermissionManager.isMockMode = (appWnd.isDebugMode && !appWnd.isMobile)
+
         AndroidUtils.checkHardwareStatus
         console.log("=== Приложение успешно запущено ===")
 
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
         console.log("Корневое окно:", appWnd)
 
-        if (permManager ) {
-            console.log("Активный компонент разрешений (objectName):", permManager.objectName )
-            console.log("Текущий статус Bluetoth разрешения при старте:", permManager.btPermissionStatus )
-            console.log("Текущий статус Location разрешения при старте:", permManager.locPermissionStatus )
+        if ( PermissionManager ) {
+            console.log("Активный компонент разрешений (objectName):",    PermissionManager.objectName )
+            console.log("Текущий статус Bluetoth разрешения при старте:", PermissionManager.btPermissionStatus )
+            console.log("Текущий статус Location разрешения при старте:", PermissionManager.locPermissionStatus )
         } else {
             console.warn("Менеджер PermissionManager разрешений не найден или еще не инициализирован.")
         }
@@ -224,23 +234,25 @@ ApplicationWindow {
         id:rationalDialog
 
         onAccepted: {
-            let msg = `Request permissions now`
-            console.log( msg )
 
-            if ( permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                permManager.requestBt()
-            } else if (permManager.btPermissionStatus === Qt.PermissionStatus.Denied) {
-                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+            console.log( `Request permissions now` )
+            let disableBT = (PermissionManager.btPermissionStatus === Qt.PermissionStatus.Denied)
+            let disableLoc = (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Denied)
+
+            if (disableBT || disableLoc){
+                AndroidUtils.showToast(qsTr("Permissions is denied. Please enable it."), false)
+                AndroidUtils.nativeOpenAppSettings()
             }
-            if (permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                permManager.requestLoc()
-            } else if (permManager.locPermissionStatus === Qt.PermissionStatus.Denied) {
-                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
+
+            if ( PermissionManager.btPermissionStatus === Qt.PermissionStatus.Undetermined) {
+                PermissionManager.requestBt()
+            }
+            if (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
+                PermissionManager.requestLoc()
             }
         }
-        onRejected: {
-            let msg = `User dont won't request permissions`
-            console.log( msg )
+        onRejected: {            
+            console.log( `User dont won't request permissions` )
             AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
         }
     }
@@ -287,16 +299,13 @@ ApplicationWindow {
         // Когда Fade ПОЛНОСТЬЮ завершился:
         onFinished: {
             console.log("OpacityAnimator finished")
-            fadeLayout.currentIndex++
-            // qmlSplashOverlay.visible = false; // Отключаем заставку
-            appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
+            qmlSplashOverlay.visible = false; // Отключаем заставку
+            if ( !PermissionManager.checkCurrentPermissions() ){
+                console.log("First start or Permissions undetermined. Showing rationale msg.")
+
+                rationalDialog.open()
+            }
         }
-    }
-
-
-    PermissionManager{
-        id:permManager
-        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
     }
 
     /**
@@ -350,14 +359,5 @@ ApplicationWindow {
         return MColors.getDisabledColor(Material.foreground, MColors.alphaDisabledText)
     }
 
-    function checkCurrentPermissions() {
 
-        if (permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined ||
-                permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
-
-            console.log("First start or Permissions undetermined. Showing rationale msg.")
-
-            rationalDialog.open()
-        }
-    }
 }

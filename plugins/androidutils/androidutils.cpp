@@ -105,7 +105,8 @@ void AndroidUtils::nativeOpenAppSettings()
         // 8. Запускаем окно настроек
         activity.callMethod<void>("startActivity", "(Landroid/content/Intent;)V", intent.object<jobject>());
     }
-
+#else
+    qDebug() << Q_FUNC_INFO << " nativeOpenAppSettings (Desktop emulation)" ;
 #endif
 }
 

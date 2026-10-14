@@ -1,3 +1,4 @@
+pragma Singleton
 import QtQuick
 import QtQml
 import QtCore
@@ -94,7 +95,6 @@ Item {
             mocLocPermissionStatus = status
         }
     }
-
     function clearPermission( isBTDev ) {
         if ( !isMockMode ) {
             console.warn("Функция setPermission() доступна только в Mock-режиме!")
@@ -107,5 +107,9 @@ Item {
         }else{
             mocLocPermissionStatus = Qt.PermissionStatus.Undetermined
         }
+    }
+    function checkCurrentPermissions(){
+         return (btPermissionStatus === Qt.PermissionStatus.Undetermined ||
+            locPermissionStatus === Qt.PermissionStatus.Undetermined) ?  false :  true;
     }
 }
