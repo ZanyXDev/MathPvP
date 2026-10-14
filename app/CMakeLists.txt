@@ -9,6 +9,8 @@ set(QML_FILES
     qml/StartupPermissionPopup.qml
     qml/ShowRationaleDialog.qml
     qml/PermissionManager.qml
+    qml/FadeStackLayout.qml
+    qml/MenuPage.qml
 )
 
 set_source_files_properties(qml/MColors.qml

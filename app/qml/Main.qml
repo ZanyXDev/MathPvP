@@ -116,15 +116,27 @@ ApplicationWindow {
             }
         }
     }
-    //topPadding: appWnd.padding
-    Item{
-        id:mainScreen
-        anchors.fill: appWnd.contentItem
-        Label{
-            id:testLabel
-            text:qsTr("Test message")
+
+    FadeStackLayout {
+        id: fadeLayout
+        // Дублирующая заставка для реализации плавного Fade-эффекта
+        Rectangle {
+            id: qmlSplashOverlay
+            //anchors.fill: parent
+            color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+            z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
+            // Оставляем visible: true и opacity: 1.0 по умолчанию
+            // Защита от случайных кликов пользователя сквозь заставку во время анимации
+            MouseArea { anchors.fill: parent }
+        }
+        MenuPage {
+            pageIndex: StackLayout.index // (присоединенное свойство) — указывает порядковый номер конкретного элемента внутри StackLayout.
+            pageActive: StackLayout.isCurrentItem //(присоединенное свойство, bool) — сообщает, является ли данный элемент сейчас активным (видимым)
+
+            id: menuPage
         }
     }
+
     footer: ToolBar{
         id:footerToolBar
         // 0..6 (рекомендуется 2..4 для футеров)
@@ -186,17 +198,6 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignHCenter
             }
         }
-    }
-    // Дублирующая заставка для реализации плавного Fade-эффекта
-    Rectangle {
-        id: qmlSplashOverlay
-        anchors.fill: parent
-        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
-        z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
-        // Оставляем visible: true и opacity: 1.0 по умолчанию
-
-        // Защита от случайных кликов пользователя сквозь заставку во время анимации
-        MouseArea { anchors.fill: parent }
     }
 
     Component.onCompleted: {
@@ -286,7 +287,8 @@ ApplicationWindow {
         // Когда Fade ПОЛНОСТЬЮ завершился:
         onFinished: {
             console.log("OpacityAnimator finished")
-            qmlSplashOverlay.visible = false; // Отключаем заставку
+            fadeLayout.currentIndex++
+            // qmlSplashOverlay.visible = false; // Отключаем заставку
             appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
         }
     }
