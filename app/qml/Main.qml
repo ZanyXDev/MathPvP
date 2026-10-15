@@ -211,7 +211,7 @@ ApplicationWindow {
         // Как только окно создано, настраиваем  синглтон
         PermissionManager.isMockMode = (appWnd.isDebugMode && !appWnd.isMobile)
 
-        AndroidUtils.checkHardwareStatus
+        AndroidUtils.checkHardwareStatus()
         console.log("=== Приложение успешно запущено ===")
 
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))

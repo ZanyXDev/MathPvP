@@ -52,9 +52,9 @@ qt_add_qml_module(${APP_NAME}
     RESOURCES ${APP_RESOURCES}
     QML_FILES ${QML_FILES}
     DEPENDENCIES
-        QtQml
-        QtQuick
-        QtQuick.Controls
+    QtQml
+    QtQuick
+    QtQuick.Controls
 )
 
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)
@@ -62,8 +62,8 @@ qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru
 qt_add_translations(${APP_NAME}
     RESOURCE_PREFIX "/i18n"  # Важно: это создаст виртуальный путь ":/i18n/"
     TS_FILES
-        i18n/${APP_NAME}_ru_RU.ts
-        i18n/${APP_NAME}_en.ts
+    i18n/${APP_NAME}_ru_RU.ts
+    i18n/${APP_NAME}_en.ts
 
 
 )
@@ -73,21 +73,21 @@ message(STATUS "QT_I18N_TRANSLATED_LANGUAGES: ${QT_I18N_TRANSLATED_LANGUAGES}")
 
 target_compile_definitions(${APP_NAME} PRIVATE
     $<$<CONFIG:Debug>:
-        QML_DEV_IMPORT_PATH="${QT_QML_OUTPUT_DIRECTORY}"
+    QML_DEV_IMPORT_PATH="${QT_QML_OUTPUT_DIRECTORY}"
     >
 )
 
 target_link_libraries(${APP_NAME}
     PRIVATE
-        Qt6::Core
-        Qt6::Gui        
-        Qt6::Network
-        Qt6::Qml            # Базовый QML движок
-        Qt6::Quick          # Необходим для визуального UI <-- обязательно, если есть #include <QQuickWindow>
-        Qt6::QuickControls2 # Необходим для работы Popup и Button        
-        # Подключаем ваши внутренние модули, чтобы IDE видела весь проект в едином контексте:
-        CoreModule
-        AndroidUtilsModule
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Qml            # Базовый QML движок
+    Qt6::Quick          # Необходим для визуального UI <-- обязательно, если есть #include <QQuickWindow>
+    Qt6::QuickControls2 # Необходим для работы Popup и Button
+    # Подключаем ваши внутренние модули, чтобы IDE видела весь проект в едином контексте:
+    CoreModule
+    AndroidUtilsModule
 )
 
 if(ANDROID)
@@ -101,31 +101,58 @@ if(ANDROID)
         QT_ANDROID_VERSION_CODE ${APP_VERSION_CODE}
     )
 
-    # 1. Специфичное разрешение для Bluetooth-сканирования на Android 12+ (без отслеживания локации)
-    qt_add_android_permission(${APP_NAME}
-        NAME android.permission.BLUETOOTH_SCAN
-        ATTRIBUTES
-            minSdkVersion 31
-            usesPermissionFlags neverForLocation
-    )
+# --- Wi-Fi и Геолокация ---
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.ACCESS_WIFI_STATE
+    ATTRIBUTES maxSdkVersion 31
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.CHANGE_WIFI_STATE
+    ATTRIBUTES maxSdkVersion 31
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.ACCESS_COARSE_LOCATION
+    ATTRIBUTES maxSdkVersion 28
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.ACCESS_FINE_LOCATION
+    ATTRIBUTES minSdkVersion 29 maxSdkVersion 31
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.NEARBY_WIFI_DEVICES
+    ATTRIBUTES minSdkVersion 32
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.ACCESS_LOCAL_NETWORK
+    ATTRIBUTES minSdkVersion 37
+)
 
-    # 2. Обратная совместимость: Локация для старых версий Android (до 11 включительно)
-    qt_add_android_permission(${APP_NAME}
-        NAME android.permission.ACCESS_COARSE_LOCATION
-        ATTRIBUTES
-            maxSdkVersion 30
-    )
+# --- Bluetooth (Старые API) ---
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.BLUETOOTH
+    ATTRIBUTES maxSdkVersion 30
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.BLUETOOTH_ADMIN
+    ATTRIBUTES maxSdkVersion 30
+)
 
-    # 3. Обычное разрешение состояния сети
-    qt_add_android_permission(${APP_NAME}
-        NAME android.permission.ACCESS_NETWORK_STATE
-    )
+# --- Bluetooth (Android 12+ / API 31+) ---
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.BLUETOOTH_ADVERTISE
+    ATTRIBUTES minSdkVersion 31
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.BLUETOOTH_CONNECT
+    ATTRIBUTES minSdkVersion 31
+)
+# !!! ВНИМАНИЕ: BLUETOOTH_SCAN требует особого флага,обьявлен в AndroidManifest.xml
 
-    qt_add_android_permission(${APP_NAME}
-        NAME android.permission.WRITE_EXTERNAL_STORAGE
-        ATTRIBUTES
-            maxSdkVersion 28  # Только для Android 9 и ниже
-    )
+# --- Хранилище ---
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.READ_EXTERNAL_STORAGE
+)
+
 
 endif()
 
