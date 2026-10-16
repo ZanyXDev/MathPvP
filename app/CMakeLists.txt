@@ -95,12 +95,29 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android/"
         QT_ANDROID_PACKAGE_NAME ${APP_PACKAGE_NAME}
         QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
-        # Меняем с 36 на 35 для отключения сырых ограничений безопасности Android 15+
-        QT_ANDROID_TARGET_SDK_VERSION 35        QT_ANDROID_MIN_SDK_VERSION 26
+        QT_ANDROID_TARGET_SDK_VERSION 35
+        QT_ANDROID_MIN_SDK_VERSION 26
         QT_ANDROID_VERSION_NAME ${APP_VERSION}
         QT_ANDROID_VERSION_CODE ${APP_VERSION_CODE}
     )
 
+# --- Foreground service --------------------
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.FOREGROUND_SERVICE
+)
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
+)
+# --- Android 13+ ---------------------------
+qt_add_android_permission(${APP_NAME}
+    NAME android.permission.POST_NOTIFICATIONS
+    ATTRIBUTES minSdkVersion 33
+)
+
+# --- Vibrate --------------
+   qt_add_android_permission(${APP_NAME}
+       NAME android.permission.VIBRATE
+   )
 # --- Wi-Fi и Геолокация ---
 qt_add_android_permission(${APP_NAME}
     NAME android.permission.ACCESS_WIFI_STATE
@@ -121,10 +138,6 @@ qt_add_android_permission(${APP_NAME}
 qt_add_android_permission(${APP_NAME}
     NAME android.permission.NEARBY_WIFI_DEVICES
     ATTRIBUTES minSdkVersion 32
-)
-qt_add_android_permission(${APP_NAME}
-    NAME android.permission.ACCESS_LOCAL_NETWORK
-    ATTRIBUTES minSdkVersion 37
 )
 
 # --- Bluetooth (Старые API) ---

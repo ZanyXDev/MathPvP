@@ -23,8 +23,8 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
     //noinspection GradleDependency
     implementation 'androidx.core:core:1.17.0'
-    // Последняя стабильная версия библиотеки на вторую половину 2026 года
-    implementation("com.google.android.gms:play-services-nearby:19.5.0")
+    // Актуальная стабильная версия Nearby Connections
+    implementation 'com.google.android.gms:play-services-nearby:19.5.1'
     // официальная библиотека совместимости Jetpack androidx.core:core-splashscreen
     implementation "androidx.core:core-splashscreen:1.0.1"
 }
@@ -89,7 +89,7 @@ android {
     }
 
     defaultConfig {
-         resConfigs "en", "ru"
+        resConfigs "en", "ru"
         minSdkVersion qtMinSdkVersion
         targetSdkVersion qtTargetSdkVersion
         ndk.abiFilters = qtTargetAbiList.split(",")

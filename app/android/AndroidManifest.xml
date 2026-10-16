@@ -24,5 +24,7 @@
         <provider android:authorities="io.github.zanyxdev.mathpvp.qtprovider" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/qtprovider_paths"/>
         </provider>
+        <!-- Foreground service  -->
+
     </application>
 </manifest>
