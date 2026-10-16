@@ -16,8 +16,14 @@ import org.qtproject.qt.android.bindings.QtActivity
 */
 class MainActivity : QtActivity() {
 
+/**
+  * @note Поскольку метод setQtRendered() может быть вызван из C++/QML (например, через QMetaObject::invokeMethod),
+  * а чтение флага происходит в главном потоке Android (onPreDraw), переменную isQtRendered следует сделать @Volatile.
+  * Это гарантирует видимость изменения флага между потоками без блокировок.
+*/
     companion object {
         @JvmStatic
+        @Volatile
         private var isQtRendered = false
 
         @JvmStatic
@@ -27,26 +33,27 @@ class MainActivity : QtActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Инициализируем Splash API до super.onCreate
-        val splashScreen = SplashScreen.installSplashScreen(this)
-
         super.onCreate(savedInstanceState)
 
-        // ИСПРАВЛЕНИЕ: Безопасное удержание через кастомный пре-драйв слушатель.
+        // Безопасное удержание через кастомный пре-драйв слушатель.
         // Это предотвращает вызов System.exit(0) со стороны Qt при пропусках кадров на Huawei
-        val content = findViewById<View>(android.R.id.content)
-        
-        val listener = object : ViewTreeObserver.OnPreDrawListener {
+        // Set up an OnPreDrawListener to the root view.
+        val content: View = findViewById(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(
+           object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 // Если Qt подал сигнал готовности — разрешаем рисовать первый кадр и убираем сплэш
-                if (isQtRendered) {
+                return if ( isQtRendered ) {
+                    // The content is ready. Start drawing.
                     content.viewTreeObserver.removeOnPreDrawListener(this)
-                    return true
+                    true
+                    } else {
+                    // Иначе — удерживаем текущий кадр сплэша без блокировки потока
+                    false
                 }
-                // Иначе — удерживаем текущий кадр сплэша без блокировки потока
-                return false
             }
         }
-        content.viewTreeObserver.addOnPreDrawListener(listener)
-    }
+    )
 }
+}
+
