@@ -8,11 +8,8 @@ import io.github.zanyxdev.mathpvp.androidutils
 Page {
   id: root
 
-  ///TODO add private QtObject
-
   // ----- Property Declarations
-  // Required properties should be at the top.
-  property var rationalDialog
+
   property int pageIndex: 0
   property bool pageActive: false
 
@@ -46,26 +43,13 @@ Page {
       anchors.fill:parent
       spacing:16
       Button{
+        property bool openSettings: false
         id:createMathButton
         text:qsTr("Create Math")
         onClicked:{
-          console.log("Пользователь инициировал поиск Bluetooth...")
-          // Для Google Nearby проверяем ОБА разрешения одновременно
-          let hasBT = (PermissionManager.btPermissionStatus === Qt.PermissionStatus.Granted)
-          let hasLoc = (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Granted)
-
-          if (hasBT && hasLoc) {
-            console.log("Все права есть. Запускаем Google Nearby Connections...")
-            // Вызов  C++ слоя Nearby
-          } else {
-            console.log("Каких-то прав не хватает. Показываем Rationale Dialog.")
-            // Настраиваем текст под контекст Nearby Connections
-
-            // Открываем диалог (объявленный в main.qml через alias)
-            // qsTr("Для обнаружения игроков поблизости Google Nearby требует одновременного доступа к Bluetooth и Геопозиции.")
-            let info = qsTr("To detect nearby players, Google Nearby requires simultaneous access to Bluetooth and location services.")
-            root.rationalDialog.openWithReason( info )
-          }
+          (openSettings) ?
+              AndroidUtils.nativeOpenAppSettings() :
+              root.evaluatePermissionState()
         }
       }
       Button{
@@ -79,6 +63,57 @@ Page {
 
   }
 
-  // ----- Qt provided non-visual children
+  // --------------------------------- Dialogs ----------------------------------
+  ShowRationaleDialog{
+    id:rationalDialog
 
+    onAccepted: {
+      // Запрашиваем, но НЕ проверяем результат здесь.
+      // Результат будет обработан при следующем вызове evaluatePermissionState()
+      // после изменения статуса извне.
+      PermissionManager.request()
+      console.log( `Request permissions now` )
+
+    }
+    onRejected: {
+      createMathButton.openSettings = true
+      console.log( `User dont won't request permissions` )
+      AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
+    }
+  }
+
+
+  // ----- Qt provided non-visual children
+  // -------- JS function ---------------------
+  // Вызывать также при изменении статусов, если страница активна
+  // Connections { target: PermissionManager; function onBtPermissionStatusChanged() { evaluatePermissionState() } }
+
+  function evaluatePermissionState() {
+    const bt = PermissionManager.btPermissionStatus
+    const loc = PermissionManager.locPermissionStatus
+    const isGranted = (bt === Qt.PermissionStatus.Granted && loc === Qt.PermissionStatus.Granted)
+    const isDenied = (bt === Qt.PermissionStatus.Denied || loc === Qt.PermissionStatus.Denied)
+    const isUndetermined = (bt === Qt.PermissionStatus.Undetermined || loc === Qt.PermissionStatus.Undetermined)
+
+    if (isGranted) {
+      root.showGamePage()
+      return
+    }
+
+    if (isDenied) {
+      // Если хотя бы одно запрещено (особенно "не спрашивать"), сразу шлем в настройки
+      AndroidUtils.showToast(qsTr("Permissions are required. Please enable them in Settings."), false)
+      AndroidUtils.nativeOpenAppSettings()
+      return
+    }
+
+    if (isUndetermined) {
+
+      console.log("Каких-то прав не хватает. Показываем Rationale Dialog.")
+      // Настраиваем текст под контекст Nearby Connections
+      //: Для обнаружения игроков поблизости Google Nearby требует одновременного доступа к Bluetooth и Геопозиции.
+      let info = qsTr("To detect nearby players, Google Nearby requires simultaneous access to Bluetooth and location services.")
+      rationalDialog.openWithReason( info )
+    }
+  }
 }

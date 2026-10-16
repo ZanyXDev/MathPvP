@@ -51,22 +51,7 @@ Item {
     }
 
     // --------------------- JS function ----------------------------------
-    function requestBt() {
-        if (isMockMode){
-            console.log("Mock BT Permission: request() вызван")
-        }else{
-            console.log("Real BT Permission: request() вызван")
-            realBt.request()
-        }
-    }
-    function requestLoc() {
-        if (isMockMode){
-            console.log("Mock Location Permission: request() вызван")
-        }else{
-            console.log("Real Location Permission: request() вызван")
-            realLoc.request()
-        }
-    }
+
     function setPermission( isBTDev, perm ) {
         if ( !isMockMode ) {
             console.warn("Функция setPermission() доступна только в Mock-режиме!")
@@ -108,8 +93,24 @@ Item {
             mocLocPermissionStatus = Qt.PermissionStatus.Undetermined
         }
     }
-    function checkCurrentPermissions(){
-         return (btPermissionStatus === Qt.PermissionStatus.Undetermined ||
-            locPermissionStatus === Qt.PermissionStatus.Undetermined) ?  false :  true;
+    function anyPermissionUndetermined(){
+        return (btPermissionStatus === Qt.PermissionStatus.Undetermined ||
+                locPermissionStatus === Qt.PermissionStatus.Undetermined) ?  true :  false;
+    }
+    function allPermissionGranted(){
+        // Для Google Nearby проверяем ОБА разрешения одновременно
+        let hasBT = (btPermissionStatus === Qt.PermissionStatus.Granted)
+        let hasLoc = (locPermissionStatus === Qt.PermissionStatus.Granted)
+        return (hasBT && hasLoc)
+    }
+
+    function request() {
+        if ( isMockMode ){
+            console.log("Mock Permission BT and Location: request() вызван")
+        }else{
+            // Запрашиваем оба, Qt сам обработает, если одно уже выдано
+            realBt.request()
+            realLoc.request()
+        }
     }
 }

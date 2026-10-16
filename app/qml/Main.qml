@@ -120,7 +120,6 @@ ApplicationWindow {
     FadeStackLayout {
         id: fadeLayout
         MenuPage {
-            rationalDialog:rationalDialog
             pageIndex: StackLayout.index // (присоединенное свойство) — указывает порядковый номер конкретного элемента внутри StackLayout.
             pageActive: StackLayout.isCurrentItem //(присоединенное свойство, bool) — сообщает, является ли данный элемент сейчас активным (видимым)
 
@@ -204,9 +203,8 @@ ApplicationWindow {
     }
 
     /**
-      * @note
-      * Синглтон инициализируется раньше, чем создается ApplicationWindow, и не видит его id.
-    */
+      * @note Синглтон инициализируется раньше, чем создается ApplicationWindow, и не видит его id.
+      */
     Component.onCompleted: {        
         // Как только окно создано, настраиваем  синглтон
         PermissionManager.isMockMode = (appWnd.isDebugMode && !appWnd.isMobile)
@@ -228,34 +226,6 @@ ApplicationWindow {
         console.log("===================================")
     }
     // ---------------------------------------------------------------------------
-
-    // --------------------------------- Dialogs ----------------------------------
-    ShowRationaleDialog{
-        id:rationalDialog
-
-        onAccepted: {
-
-            console.log( `Request permissions now` )
-            let disableBT = (PermissionManager.btPermissionStatus === Qt.PermissionStatus.Denied)
-            let disableLoc = (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Denied)
-
-            if (disableBT || disableLoc){
-                AndroidUtils.showToast(qsTr("Permissions is denied. Please enable it."), false)
-                AndroidUtils.nativeOpenAppSettings()
-            }
-
-            if ( PermissionManager.btPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                PermissionManager.requestBt()
-            }
-            if (PermissionManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                PermissionManager.requestLoc()
-            }
-        }
-        onRejected: {            
-            console.log( `User dont won't request permissions` )
-            AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
-        }
-    }
 
     //--------------------- non Visual items -------------------------------------
     // Единая декларативная цепочка стартовой анимации приложения
@@ -300,10 +270,10 @@ ApplicationWindow {
         onFinished: {
             console.log("OpacityAnimator finished")
             qmlSplashOverlay.visible = false; // Отключаем заставку
-            if ( !PermissionManager.checkCurrentPermissions() ){
-                console.log("First start or Permissions undetermined. Showing rationale msg.")
-
-                rationalDialog.open()
+            if ( !PermissionManager.anyPermissionUndetermined() ){
+                let msg = qsTr("First start or Permissions undetermined.")
+                console.log(msg)
+                AndroidUtils.showToast(msg, false)
             }
         }
     }
