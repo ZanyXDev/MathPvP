@@ -33,6 +33,10 @@ public:
     // Методы для вызова из QML перед стартом Nearby Connections
     Q_INVOKABLE void checkHardwareStatus();
 
+    // Управление Foreground service
+    Q_INVOKABLE void startService();
+    Q_INVOKABLE void stopService();
+
     bool isBluetoothOn() const;
     bool isWifiOn() const;
 
@@ -59,5 +63,5 @@ private:
     explicit AndroidUtils(QObject *parent = nullptr) ;
     // ✅ Атомарный указатель: безопасно читать из любого потока
     inline static QAtomicPointer<AndroidUtils> s_instance{nullptr};
-
+    bool m_isServiceRunning = false;
 };

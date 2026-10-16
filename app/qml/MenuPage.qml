@@ -48,8 +48,8 @@ Page {
         text:qsTr("Create Math")
         onClicked:{
           (openSettings) ?
-              AndroidUtils.nativeOpenAppSettings() :
-              root.evaluatePermissionState()
+                AndroidUtils.nativeOpenAppSettings() :
+                root.evaluatePermissionState()
         }
       }
       Button{
@@ -57,6 +57,20 @@ Page {
         onClicked:{
           console.log("Test click Joint to Math")
           AndroidUtils.nativeOpenAppSettings()
+        }
+      }
+      Button{
+        text:qsTr("Start Foreground Service")
+        onClicked:{
+          console.log("Start Foreground Service")
+          AndroidUtils.startService()
+        }
+      }
+      Button{
+        text:qsTr("Stop Foreground Service")
+        onClicked:{
+          console.log("Stop Foreground Service")
+          AndroidUtils.stopService()
         }
       }
     }

@@ -21,8 +21,6 @@ AndroidUtils *AndroidUtils::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
     return s_instance.loadAcquire();
 }
 
-
-
 void AndroidUtils::showToast(const QString &message, bool isLong)
 {
 #ifdef Q_OS_ANDROID
@@ -128,6 +126,9 @@ AndroidUtils::AndroidUtils(QObject *parent)
              << QTime::currentTime().toString("hh:mm:ss.zzz")
              << ", instance:" << this
              << ", parent:" << parent;
+    // Если приложение убито через aboutToQuit (например, пользователь свайпнул в меню недавних),
+    // сервис тоже должен остановиться, чтобы не висеть с уведомлением.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &AndroidUtils::stopService);
 }
 
 /**
@@ -199,4 +200,72 @@ void AndroidUtils::checkHardwareStatus()
 {
     // Принудительно уведомляем QML об обновлении статусов
     emit connectivityChanged();
+}
+
+void AndroidUtils::startService()
+{
+    if (m_isServiceRunning) return;
+#ifdef Q_OS_ANDROID
+    ///  ---------------------------------
+
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid()) {
+        qWarning() << "[AndroidUtils] Не удалось получить Activity context";
+        return;
+    }
+    // Получаем имя пакета.
+    // ВАЖНО: Сигнатура метода getPackageName() — "()Ljava/lang/String;"
+    QJniObject jPkgName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+    if (!jPkgName.isValid()) return;
+
+    // Формируем URI вида "io.github.zanyxdev.mathpvp.NearbyConnectionService"
+    QString uriString = jPkgName.toString() + QStringLiteral(".NearbyConnectionService");
+    QJniObject jClsName = QJniObject::fromString(uriString);
+
+    QJniObject intent("android/content/Intent");
+
+    intent.callObjectMethod("setClassName",
+                            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                            jPkgName.object<jstring>(), jClsName.object<jstring>());
+
+    // Для connectedDevice используем startForegroundService
+    activity.callObjectMethod("startForegroundService",
+                             "(Landroid/content/Intent;)Landroid/content/ComponentName;",
+                             intent.object());
+    ///  ---------------------------------
+
+    m_isServiceRunning = true;
+#endif
+}
+
+void AndroidUtils::stopService()
+{
+#ifdef Q_OS_ANDROID
+    if (!m_isServiceRunning) return;
+
+    ///  ---------------------------------
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid()) {
+        qWarning() << "[AndroidUtils] Не удалось получить Activity context";
+        return;
+    }
+    // Получаем имя пакета.
+    // ВАЖНО: Сигнатура метода getPackageName() — "()Ljava/lang/String;"
+    QJniObject jPkgName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+    if (!jPkgName.isValid()) return;
+
+    // Формируем URI вида "io.github.zanyxdev.mathpvp.NearbyConnectionService"
+    QString uriString = jPkgName.toString() + QStringLiteral(".NearbyConnectionService");
+    QJniObject jClsName = QJniObject::fromString(uriString);
+
+    QJniObject intent("android/content/Intent");
+
+    intent.callObjectMethod("setClassName",
+                            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                             jPkgName.object<jstring>(), jClsName.object<jstring>());
+
+    activity.callObjectMethod("stopService", "(Landroid/content/Intent;)Z", intent.object());
+    ///  ---------------------------------
+    m_isServiceRunning = false;
+#endif
 }
