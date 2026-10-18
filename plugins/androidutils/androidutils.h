@@ -63,5 +63,19 @@ private:
     explicit AndroidUtils(QObject *parent = nullptr) ;
     // ✅ Атомарный указатель: безопасно читать из любого потока
     inline static QAtomicPointer<AndroidUtils> s_instance{nullptr};
-    bool m_isServiceRunning = false;
+
+    std::atomic<bool> m_isServiceRunning; // Гарантирует корректное чтение/запись флага из любых потоков (включая QML-движок).
+    QString getServiceFullClassName() const;
+
+    // Inline-функция для централизованного получения и валидации контекста
+    inline QJniObject getAndroidContext() const
+    {
+        QJniObject ctx = QNativeInterface::QAndroidApplication::context();
+        if (!ctx.isValid()) {
+#ifdef QT_DEBUG
+            qWarning() << "[AndroidUtils] Критическая ошибка: не удалось получить Android Context";
+#endif
+        }
+        return ctx;
+    }
 };
