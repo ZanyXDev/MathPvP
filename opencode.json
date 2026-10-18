@@ -23,6 +23,10 @@
         "type": "remote",
         "url": "http://127.0.0.1:3001/",
         "oauth": false
+      },
+      "qt-docs": {
+        "type": "remote",
+        "url": "https://qt-docs-mcp.qt.io/mcp"
       }
     }
   },

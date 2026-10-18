@@ -90,4 +90,10 @@ Headless-прогон печатает в stdout все `ReferenceError` и `obj
 - `/websites/doc_qt_io_qt-6_8` — Qt 6.8: QDoc-мануалы, API-референс, примеры (~123k сниппетов);
 - `/qt/qtdeclarative` — QML / Qt Quick / Controls / Layouts (из исходников qtdeclarative).
 
-Сервер только про документацию: линт/сборку/рендер он не делает (для этого `qmllint`, `qmlformat`, `cmake --build`, см. выше). Проверка подключения: `opencode mcp list` → `✓ context7 connected`.
+Также подключены:
+
+- **`qtcreator`** — локальный MCP Qt Creator 20.0.2 из `/opt/qt-creator`, Streamable HTTP на `http://127.0.0.1:3001/` (`"oauth": false`). 64 инструмента IDE: `list_projects` / `get_current_project`, `build` / `get_build_status` / `list_issues`, `run_project`, `debug` + `debugger_*` / `get_call_stack` / `get_variable`, `run_tests` / `get_test_details`, файлы (`open_file`, `list_open_files`, `search_in_files`, `replace_in_file`), сессии (`get_current_session`, `load_session`), `find_actions` / `call_action`, `quit`. Доступны как `tools.qtcreator.*`.
+  Сервер существует **только внутри запущенного Qt Creator**: расширение `mcpserver` выключено по умолчанию и включено в `~/.config/QtProject/QtCreator.ini` строкой `[Plugins] ForceEnabled=..., mcpserver`, фиксированный порт — `[McpServer] Port=3001` там же (0 = автоподбор, тогда URL в `opencode.json` не совпадёт). Две копии Qt Creator одновременно порт не поделят — второму MCP-сервер не поднимется. Если Qt Creator закрыт, соединение отваливается, но `opencode mcp list` всё равно показывает сервер.
+- **`qt-docs`** — официальный док-сервер Qt (`https://qt-docs-mcp.qt.io/mcp`): `tools["qt-docs"].qt_documentation_search` / `qt_documentation_read` (фильтры `version`, `module`, `product`, `intent`).
+
+context7 и qt-docs — только документация: линт/сборку/рендер они не делают (для этого `qmllint`, `qmlformat`, `cmake --build` либо `qtcreator`-инструменты, см. выше). Проверка подключения: `opencode mcp list` → `✓ context7 connected`, `✓ qtcreator connected`, `✓ qt-docs connected`.
