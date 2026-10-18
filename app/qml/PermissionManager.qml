@@ -9,14 +9,14 @@ Item {
 
     // Внешние интерфейсы для остальных компонентов (всегда доступен для qmllint)
     // -------------------- BT свойства -----------------------------
-    property int btPermissionStatus: Qt.PermissionStatus.Undetermined
+    property int     btPermissionStatus: Qt.PermissionStatus.Undetermined
     property int mockBTPermissionStatus: Qt.PermissionStatus.Undetermined
     // Имитируем оригинальное свойство (просто сохраняем, чтобы не было ошибок записи)
     property int communicationModes: 0
 
     // -------------------- Location свойства -----------------------------
-    property int locPermissionStatus: Qt.PermissionStatus.Undetermined
-    property int mocLocPermissionStatus:Qt.PermissionStatus.Undetermined
+    property int     locPermissionStatus: Qt.PermissionStatus.Undetermined
+    property int mockLocPermissionStatus: Qt.PermissionStatus.Undetermined
     // Имитируем оригинальное свойство (просто сохраняем, чтобы не было ошибок записи)
     property int accuracy: 0
 
@@ -30,7 +30,7 @@ Item {
     Binding {
         target: root
         property: "locPermissionStatus"
-        value: ( root.isMockMode ) ? root.mocLocPermissionStatus : realLoc.status
+        value: ( root.isMockMode ) ? root.mockLocPermissionStatus : realLoc.status
     }
     // --------------------- Real BT and Location object--------------------
 
@@ -77,7 +77,7 @@ Item {
         if ( isBTDev ) {
             mockBTPermissionStatus = status
         }else{
-            mocLocPermissionStatus = status
+            mockLocPermissionStatus = status
         }
     }
     function clearPermission( isBTDev ) {
@@ -88,9 +88,9 @@ Item {
         let devName = ( isBTDev ) ? "Mock Bluetooth" : "Mock Location"
         console.log(`Для устройства ${devName}: Установлен режим отладки прав в состояние: Qt.PermissionStatus.Undetermined`)
         if ( isBTDev ) {
-            mockBTPermissionStatus = Qt.PermissionStatus.Undetermined
+            mockBTPermissionStatus  = Qt.PermissionStatus.Undetermined
         }else{
-            mocLocPermissionStatus = Qt.PermissionStatus.Undetermined
+            mockLocPermissionStatus = Qt.PermissionStatus.Undetermined
         }
     }
     function anyPermissionUndetermined(){
