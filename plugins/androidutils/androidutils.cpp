@@ -111,7 +111,7 @@ void AndroidUtils::hideSplashScreen()
     javaPath.replace('.', '/');
     QString className = javaPath + "/MainActivity";
 
-    // 4. Вызываем статический метод
+    // Вызываем статический метод
     QJniObject::callStaticMethod<void>(
         className.toUtf8().constData(),
         "setQtRendered"
