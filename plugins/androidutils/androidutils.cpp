@@ -65,12 +65,10 @@ void AndroidUtils::nativeOpenAppSettings()
 {
 #ifdef Q_OS_ANDROID
     QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return; // Ошибка уже залогирована в getAndroidContext()
+    QString pkgName = getAndroidPackageName();
+    if (!activity.isValid() || pkgName.isEmpty()) return;
 
-    QJniObject packageName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    if (!packageName.isValid()) return;
-
-    QString uriString = QStringLiteral("package:") + packageName.toString();
+    QString uriString = QStringLiteral("package:") + pkgName;
     QJniObject jUriString = QJniObject::fromString(uriString);
 
     QJniObject uri = QJniObject::callStaticObjectMethod(
@@ -106,19 +104,10 @@ void AndroidUtils::nativeOpenAppSettings()
 void AndroidUtils::hideSplashScreen()
 {
 #if defined(Q_OS_ANDROID)
-    // 1. Явно приводим контекст к QJniObject для доступа к callObjectMethod
-    QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return; // Ошибка уже залогирована в getAndroidContext()
+    QString pkgName = getAndroidPackageName();
+    if (pkgName.isEmpty()) return;
 
-    // 2. Получаем имя пакета
-    QJniObject packageName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    if (!packageName.isValid()) {
-        qWarning() << "[AndroidUtils] Не удалось получить packageName для hideSplashScreen";
-        return;
-    }
-
-    // 3. Формируем JNI-путь к MainActivity (заменяем точки на слеши)
-    QString javaPath = packageName.toString();
+    QString javaPath = pkgName;
     javaPath.replace('.', '/');
     QString className = javaPath + "/MainActivity";
 
@@ -162,6 +151,7 @@ bool AndroidUtils::isBluetoothOn() const
 #endif
 }
 
+
 bool AndroidUtils::isWifiOn() const
 {
 #ifdef Q_OS_ANDROID
@@ -188,39 +178,35 @@ void AndroidUtils::checkHardwareStatus()
     emit connectivityChanged();
 }
 
-// --- Устранение дублирования: вспомогательный метод ---
-#ifdef Q_OS_ANDROID
 QString AndroidUtils::getServiceFullClassName() const
 {
-    QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return {};
+#ifdef Q_OS_ANDROID
+    QString pkgName = getAndroidPackageName();
+    if (pkgName.isEmpty()) return {};
 
-    QJniObject jPkgName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    if (!jPkgName.isValid()) return {};
-
-    // Формируем полное имя класса: io.github.zanyxdev.mathpvp.NearbyConnectionService
-    return jPkgName.toString() + QStringLiteral(".NearbyConnectionService");
-}
+    return pkgName + QStringLiteral(".NearbyConnectionService");
+#else
+    return QString();
 #endif
+}
 
 void AndroidUtils::startService()
 {
+#ifdef Q_OS_ANDROID
     if (m_isServiceRunning.load()) return;
 
-#ifdef Q_OS_ANDROID
     QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return ;
+    QString pkgName = getAndroidPackageName();
+    QString clsName = getServiceFullClassName(); // Теперь этот метод внутри себя не дергает JNI повторно!
 
-    QString pkgName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;").toString();
-    QString clsName = getServiceFullClassName();
-
-    if (pkgName.isEmpty() || clsName.isEmpty()) {
-        qWarning() << "[AndroidUtils] Не удалось сформировать имя класса сервиса";
+    if (!activity.isValid() || pkgName.isEmpty() || clsName.isEmpty()) {
+        qWarning() << "[AndroidUtils] Не удалось запустить сервис: невалидные параметры контекста/имени";
         return;
     }
 
     QJniObject jPkgName = QJniObject::fromString(pkgName);
     QJniObject jClsName = QJniObject::fromString(clsName);
+
     QJniObject intent("android/content/Intent");
 
     intent.callObjectMethod("setClassName",
@@ -245,19 +231,21 @@ void AndroidUtils::startService()
 
 void AndroidUtils::stopService()
 {
+#ifdef Q_OS_ANDROID
     if (!m_isServiceRunning.load()) return;
 
-#ifdef Q_OS_ANDROID
     QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return ;
+    QString pkgName = getAndroidPackageName();
+    QString clsName = getServiceFullClassName(); // Теперь этот метод внутри себя не дергает JNI повторно!
 
-    QString pkgName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;").toString();
-    QString clsName = getServiceFullClassName();
-
-    if (pkgName.isEmpty() || clsName.isEmpty()) return;
+    if (!activity.isValid() || pkgName.isEmpty() || clsName.isEmpty()) {
+        qWarning() << "[AndroidUtils] Не удалось запустить сервис: невалидные параметры контекста/имени";
+        return;
+    }
 
     QJniObject jPkgName = QJniObject::fromString(pkgName);
     QJniObject jClsName = QJniObject::fromString(clsName);
+
     QJniObject intent("android/content/Intent");
 
     intent.callObjectMethod("setClassName",

@@ -2,7 +2,10 @@
 #include <QObject>
 #include <QString>
 #include <QtQml>
-
+#ifdef Q_OS_ANDROID
+#  include <QJniObject>
+#  include <QCoreApplication>
+#endif
 /// TODO Модуль должен загружаться только в режиме мобильного приложения
 /// Вопрос как проверить в в qml части что модульне загружен?
 /// Необходимо внести изменения в корневой CMakeLists.txt
@@ -23,8 +26,6 @@ public:
      * @note Вызывается движком @sa qmlEngine для "ленивого" динамического создания Singleton экземпляра класса
      */
     static AndroidUtils* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
-    // ✅ Потокобезопасный доступ к экземпляру синглтона
-    static AndroidUtils* instance();
 
     // Метод, который мы будем вызывать из QML
     Q_INVOKABLE void showToast(const QString &message, bool isLong = false);
@@ -67,6 +68,7 @@ private:
     std::atomic<bool> m_isServiceRunning; // Гарантирует корректное чтение/запись флага из любых потоков (включая QML-движок).
     QString getServiceFullClassName() const;
 
+#ifdef Q_OS_ANDROID
     // Inline-функция для централизованного получения и валидации контекста
     inline QJniObject getAndroidContext() const
     {
@@ -75,7 +77,26 @@ private:
 #ifdef QT_DEBUG
             qWarning() << "[AndroidUtils] Критическая ошибка: не удалось получить Android Context";
 #endif
+            return QJniObject();
         }
         return ctx;
     }
+
+    // Добавляем централизованный метод получения packageName
+    inline QString getAndroidPackageName() const
+    {
+        QJniObject activity = getAndroidContext();
+        if (!activity.isValid()) return QString();
+
+        QJniObject packageName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+        if (!packageName.isValid()) {
+#ifdef QT_DEBUG
+            qWarning() << "[AndroidUtils] Критическая ошибка: не удалось получить Android getPackageName";
+#endif
+            return QString();
+        }
+        return packageName.toString();
+    }
+
+#endif
 };
