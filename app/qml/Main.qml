@@ -131,7 +131,7 @@ ApplicationWindow {
     // Заставка лежит ВНЕ StackLayout, но ниже по коду (значит, она выше по Z-слою)
     Rectangle {
         id: qmlSplashOverlay
-        //anchors.fill: parent
+        anchors.fill: parent
         color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
         z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
         // Оставляем visible: true и opacity: 1.0 по умолчанию
