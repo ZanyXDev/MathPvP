@@ -120,8 +120,8 @@ ApplicationWindow {
     FadeStackLayout {
         id: fadeLayout
         MenuPage {
-            pageIndex: StackLayout.index // (присоединенное свойство) — указывает порядковый номер конкретного элемента внутри StackLayout.
-            pageActive: StackLayout.isCurrentItem //(присоединенное свойство, bool) — сообщает, является ли данный элемент сейчас активным (видимым)
+            pageIndex: StackLayout.index
+            pageActive: StackLayout.isCurrentItem
 
             id: menuPage
         }
@@ -132,9 +132,10 @@ ApplicationWindow {
     Rectangle {
         id: qmlSplashOverlay
         anchors.fill: parent
+        // Оптимизация: меняем резкий цвет на нативный цвет темы, чтобы сгладить визуальный переход
         color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
         z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
-        // Оставляем visible: true и opacity: 1.0 по умолчанию
+
         // Защита от случайных кликов пользователя сквозь заставку во время анимации
         MouseArea { anchors.fill: parent }
     }
@@ -205,7 +206,7 @@ ApplicationWindow {
     /**
       * @note Синглтон инициализируется раньше, чем создается ApplicationWindow, и не видит его id.
       */
-    Component.onCompleted: {        
+    Component.onCompleted: {
         // Как только окно создано, настраиваем  синглтон
         PermissionManager.isMockMode = (appWnd.isDebugMode && !appWnd.isMobile)
 
@@ -232,45 +233,49 @@ ApplicationWindow {
     SequentialAnimation {
         id: startSequenceAnimation
 
-        // Шаг 1: Небольшая пауза для разгрузки потока рендеринга
-        PauseAnimation { duration: 200 }
+        // Шаг 1: Небольшая пауза для стабилизации графического конвейера после инициализации
+        PauseAnimation { duration: 250 }
 
-        // Шаг 2: В одну миллисекунду тушим нативный сплэш и НАЧИНАЕМ растворять QML оверлей
-        ParallelAnimation {
-            ScriptAction {
-                script: AndroidUtils.hideSplashScreen();
-            }
-            ScriptAction {
-                script: splashFadeAnimator.start();
-            }
+        // Шаг 2: Сначала скрываем нативный сплэш Android. К этому моменту QML-оверлей (qmlSplashOverlay)
+        // уже гарантированно отрисован поверх и имеет тот же цвет фона, поэтому пользователь не заметит стыка.
+        ScriptAction {
+            script: AndroidUtils.hideSplashScreen();
         }
 
-        // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
+        // Небольшой зазор в 50мс, чтобы нативная Activity успела передать фокус отрисовки Qt-слою без фризов
+        PauseAnimation { duration: 50 }
+
+        // Шаг 3: Плавно растворяем QML-оверлей, открывая готовый интерфейс главной страницы
+        ScriptAction {
+            script: splashFadeAnimator.start();
+        }
+
+        // Шаг 4: Как только оверлей начал таять, параллельно красиво проявляем элементы индикации
         NumberAnimation {
-            targets: [toolBarInfoText,btStatusIndicator,appVerText]
+            targets: [toolBarInfoText, btStatusIndicator, appVerText]
             property: "opacity"
             from: 0.0
             to: 0.8
-            duration: 1200
-            easing.type: Easing.OutBounce
+            duration: 1000
+            easing.type: Easing.OutCubic // Сменили OutBounce на более строгий OutCubic для аккуратного UI
         }
     }
 
-    // Используем OpacityAnimator вместо NumberAnimation.
-    // Он рендерится аппаратно на GPU в отдельном Render Thread, что гарантирует плавность.
+    // Использование аппаратного OpacityAnimator для рендеринга в Render Thread
     OpacityAnimator {
         id: splashFadeAnimator
         target: qmlSplashOverlay
         from: 1.0
         to: 0.0
-        duration: 600 // Заметная глазу длительность
-        easing.type: Easing.OutCubic
+        duration: 800 // Увеличено время затухания для более мягкого кинематографичного перехода
+        easing.type: Easing.InOutQuad // Плавное начало и плавное завершение без рывков
 
-        // Когда Fade ПОЛНОСТЬЮ завершился:
+        // Когда Лоджик-эффект Fade ПОЛНОСТЬЮ завершился:
         onFinished: {
-            console.log("OpacityAnimator finished")
-            qmlSplashOverlay.visible = false; // Отключаем заставку
-            if ( !PermissionManager.anyPermissionUndetermined() ){
+            console.log("OpacityAnimator finished. Removing splash screen overlay.")
+            qmlSplashOverlay.visible = false; // Полностью отключаем заставку, убирая её из дерева отрисовки
+
+            if (!PermissionManager.anyPermissionUndetermined()){
                 let msg = qsTr("First start or Permissions undetermined.")
                 console.log(msg)
                 AndroidUtils.showToast(msg, false)
@@ -278,20 +283,12 @@ ApplicationWindow {
         }
     }
 
-    /**
-    * @brief Ключевые моменты для Qt6:
-    * Аспект         Описание
-    * QML_SINGLETON	Позволяет обращаться к классу как AppController напрямую в QML
-    * Connections	Основной способ подключения к сигналам в Qt6 QML
-    * Имя функции	on<Сигнал>Changed (с заглавной буквы после on)
-    * Аргументы	Принимаются в порядке, как в signals C++
-    */
     Connections {
         target: AppController
         Component.onCompleted: console.log("Connections to AppController established")
-        
+
         function onShowToastMessage( message:string ){
-            console.log("recive onShowToastMessage:")
+            console.log("receive onShowToastMessage:")
             AndroidUtils.showToast(message, false)
         }
     }
@@ -324,10 +321,6 @@ ApplicationWindow {
         if (isEnable ){
             return isDark ? Material.accent : Material.foreground
         }
-        // Если выключен/disabled — Material-прозрачность от текущего foreground
-        // Qt.alpha(Material.foreground, MColors.alphaDisabledText)
         return MColors.getDisabledColor(Material.foreground, MColors.alphaDisabledText)
     }
-
-
 }
