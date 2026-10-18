@@ -98,5 +98,32 @@ private:
         return packageName.toString();
     }
 
+    // Шаблонный хелпер для безопасного опроса состояния системных сервисов
+    template <typename T>
+    T getSystemServiceState(const char* serviceName,
+                            const char* managerMethod, const char* managerSignature,
+                            const char* targetMethod, const char* targetSignature) const
+    {
+        QJniObject activity = getAndroidContext();
+        if (!activity.isValid()) return T{};
+
+        QJniObject serviceString = QJniObject::fromString(serviceName);
+        QJniObject manager = activity.callObjectMethod(
+            "getSystemService",
+            "(Ljava/lang/String;)Ljava/lang/Object;",
+            serviceString.object<jstring>()
+            );
+        if (!manager.isValid()) return T{};
+
+        // Если промежуточный метод менеджера передан (как для Bluetooth)
+        if (managerMethod && managerSignature) {
+            QJniObject subManager = manager.callObjectMethod(managerMethod, managerSignature);
+            if (!subManager.isValid()) return T{};
+            return subManager.callMethod<T>(targetMethod, targetSignature);
+        }
+
+        // Если опрос идет напрямую у менеджера (как для Wi-Fi)
+        return manager.callMethod<T>(targetMethod, targetSignature);
+    }
 #endif
 };

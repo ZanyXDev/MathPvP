@@ -131,43 +131,27 @@ AndroidUtils::AndroidUtils(QObject *parent)
 bool AndroidUtils::isBluetoothOn() const
 {
 #ifdef Q_OS_ANDROID
-    QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return false;
-
-    QJniObject serviceString = QJniObject::fromString("bluetooth");
-    QJniObject manager = activity.callObjectMethod(
-        "getSystemService",
-        "(Ljava/lang/String;)Ljava/lang/Object;",
-        serviceString.object<jstring>()
-        );
-    if (!manager.isValid()) return false;
-
-    QJniObject adapter = manager.callObjectMethod("getAdapter", "()Landroid/bluetooth/BluetoothAdapter;");
-    if (!adapter.isValid()) return false;
-
-    return static_cast<bool>(adapter.callMethod<jboolean>("isEnabled", "()Z"));
+    // Цепочка: Context -> getSystemService("bluetooth") -> getAdapter() -> isEnabled()
+    return static_cast<bool>(getSystemServiceState<jboolean>(
+        "bluetooth",
+        "getAdapter", "()Landroid/bluetooth/BluetoothAdapter;",
+        "isEnabled", "()Z"
+        ));
 #else
     return false;
 #endif
 }
 
-
 bool AndroidUtils::isWifiOn() const
 {
 #ifdef Q_OS_ANDROID
-    QJniObject activity = getAndroidContext();
-    if (!activity.isValid()) return false;
-
-    QJniObject serviceString = QJniObject::fromString("wifi");
-    QJniObject wifiManager = activity.callObjectMethod(
-        "getSystemService",
-        "(Ljava/lang/String;)Ljava/lang/Object;",
-        serviceString.object<jstring>()
-        );
-    if (!wifiManager.isValid()) return false;
-
-    // Примечание: isWifiEnabled() deprecated в API 33+, но пока работает.
-    return static_cast<bool>(wifiManager.callMethod<jboolean>("isWifiEnabled", "()Z"));
+    // Цепочка: Context -> getSystemService("wifi") -> сразу вызываем isWifiEnabled()
+    // Передаем nullptr для промежуточного метода, так как у Wi-Fi адаптер получать не нужно
+    return static_cast<bool>(getSystemServiceState<jboolean>(
+        "wifi",
+        nullptr, nullptr,
+        "isWifiEnabled", "()Z"
+        ));
 #else
     return true;
 #endif
