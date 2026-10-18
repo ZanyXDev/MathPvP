@@ -34,6 +34,9 @@ class MainActivity : QtActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Сбрасываем флаг готовности Qt при создании (или пересоздании) Activity.
+        // Это предотвращает использование устаревшего (stale) состояния true.
+        isQtRendered = false
 
         // Безопасное удержание через кастомный пре-драйв слушатель.
         // Это предотвращает вызов System.exit(0) со стороны Qt при пропусках кадров на Huawei
