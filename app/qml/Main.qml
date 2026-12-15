@@ -220,6 +220,7 @@ ApplicationWindow {
             console.log("Активный компонент разрешений (objectName):",    PermissionManager.objectName )
             console.log("Текущий статус Bluetoth разрешения при старте:", PermissionManager.btPermissionStatus )
             console.log("Текущий статус Location разрешения при старте:", PermissionManager.locPermissionStatus )
+            console.log("Текущий статус Notification разрешения при старте:", AndroidUtils.notificationPermissionStatus() )
         } else {
             console.warn("Менеджер PermissionManager разрешений не найден или еще не инициализирован.")
         }

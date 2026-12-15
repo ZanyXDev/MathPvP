@@ -162,6 +162,84 @@ void AndroidUtils::checkHardwareStatus()
     emit connectivityChanged();
 }
 
+int AndroidUtils::notificationPermissionStatus()
+{
+#ifdef Q_OS_ANDROID
+    // Запрос рантайм-разрешений нужен только начиная с Android 13 (API 33)
+    // До этой версии разрешение на уведомления выдавалось автоматически при установке
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
+        return static_cast<int>(Qt::PermissionStatus::Granted);
+    }
+
+    QJniObject activity = getAndroidContext();
+
+    if (!activity.isValid()) {
+        return static_cast<int>(Qt::PermissionStatus::Undetermined);
+    }
+
+    // Создаем строку разрешения
+    QJniObject permString = QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
+
+    // Вызываем метод БЕЗ ручного написания сигнатуры типа "(L...;)I"
+    // Qt сама подставит нужные типы на основе переданных объектов
+    jint checkResult = QJniObject::callStaticMethod<jint>(
+        "androidx/core/content/ContextCompat",
+        "checkSelfPermission",
+        activity.object<jobject>(), // Явно приводим к базовому jobject
+        permString.object<jstring>()
+        );
+
+    // Обрабатываем результат (PackageManager.PERMISSION_GRANTED == 0)
+    if (checkResult == 0) {
+        return static_cast<int>(Qt::PermissionStatus::Granted);
+    } else {
+        return static_cast<int>(Qt::PermissionStatus::Denied);
+    }
+#else
+    return static_cast<int>(Qt::PermissionStatus::Granted);
+#endif
+}
+
+void AndroidUtils::requestNotificationPermission()
+{
+#ifdef Q_OS_ANDROID
+    // Проверяем версию SDK. Запрос нужен только для Android 13+ (API >= 33)
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
+        qDebug() << "До Android 13 рантайм-разрешение на уведомления не требуется.";
+        return;
+    }
+    auto permition = notificationPermissionStatus();
+
+    if ( permition ==  static_cast<int>(Qt::PermissionStatus::Granted) ) {
+        qDebug() << "Разрешение на уведомления уже предоставлено.";
+        return;
+    }
+
+     QJniObject activity = getAndroidContext();
+    if (!activity.isValid()) return;
+
+    // Создаем массив строк Java: String[] permissions = { "android.permission.POST_NOTIFICATIONS" }
+    QJniEnvironment env;
+    jobjectArray permArray = env->NewObjectArray(1, env->FindClass("java/lang/String"), nullptr);
+    QJniObject permString = QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
+
+    env->SetObjectArrayElement(permArray, 0,  permString.object<jstring>());
+
+
+    // Вызываем ActivityCompat.requestPermissions(activity, permissions, requestCode)
+    QJniObject::callStaticMethod<void>(
+        "androidx/core/app/ActivityCompat",
+        "requestPermissions",
+        "(Landroid/app/Activity;[Ljava/lang/String;I)V",
+        activity.object(),
+        permArray,
+        static_cast<jint>(PERMISSION_REQUEST_CODE)
+        );
+#else
+    qDebug() << "Платформа отличается от Android. Runtime-запрос не требуется.";
+#endif
+}
+
 QString AndroidUtils::getServiceFullClassName() const
 {
 #ifdef Q_OS_ANDROID
@@ -247,3 +325,4 @@ void AndroidUtils::stopService()
     m_isServiceRunning.store(false);
 #endif
 }
+

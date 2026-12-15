@@ -2,13 +2,13 @@
 #include <QObject>
 #include <QString>
 #include <QtQml>
+#include <QPermission>
+
 #ifdef Q_OS_ANDROID
 #  include <QJniObject>
 #  include <QCoreApplication>
 #endif
-/// TODO Модуль должен загружаться только в режиме мобильного приложения
-/// Вопрос как проверить в в qml части что модульне загружен?
-/// Необходимо внести изменения в корневой CMakeLists.txt
+
 class AndroidUtils : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -33,7 +33,9 @@ public:
     Q_INVOKABLE void nativeOpenAppSettings();
     // Методы для вызова из QML перед стартом Nearby Connections
     Q_INVOKABLE void checkHardwareStatus();
-
+    // Методы для вызова из QML проверка разрешения
+    Q_INVOKABLE int notificationPermissionStatus();
+    Q_INVOKABLE void requestNotificationPermission();
     // Управление Foreground service
     Q_INVOKABLE void startService();
     Q_INVOKABLE void stopService();
@@ -66,9 +68,15 @@ private:
     inline static QAtomicPointer<AndroidUtils> s_instance{nullptr};
 
     std::atomic<bool> m_isServiceRunning; // Гарантирует корректное чтение/запись флага из любых потоков (включая QML-движок).
+
+    // Определение есть и вне Android (возвращает пустую строку) — объявление должно быть видно всегда,
+    // иначе desktop-сборка не компилируется.
     QString getServiceFullClassName() const;
 
 #ifdef Q_OS_ANDROID
+    // Константы из Android SDK
+    const int PERMISSION_REQUEST_CODE = 112;
+
     // Inline-функция для централизованного получения и валидации контекста
     inline QJniObject getAndroidContext() const
     {
