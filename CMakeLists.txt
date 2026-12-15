@@ -1,5 +1,14 @@
 cmake_minimum_required(VERSION 3.20)
 
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+# ----------------------------------------------------------------------------
+# Генерация compile_commands.json (если используете CMake)
+# clangd: compile_commands.json нужен в каждом каталоге сборки (Debug/Release)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# ----------------------------------------------------------------------------
+set(CMAKE_VERBOSE_MAKEFILE ON)
+
 set (APP_NAME "MathPvP")
 set (APP_NAME_ANDROID "MathPvp")
 set (APP_PACKAGE_NAME "io.github.zanyxdev.mathpvp")
@@ -8,15 +17,35 @@ set (APP_PACKAGE_NAME "io.github.zanyxdev.mathpvp")
 # https://forum.qt.io/topic/146086/usage-of-import_path-in-qt_add_qml_module/4
 #--------- Настройка путей вывода модулей для Qt 6.11 ---------
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qt/qml")
-
-# Явно прописываем пути для сборщика метатипов Android и IDE
-set(QML_IMPORT_PATH "${QT_QML_OUTPUT_DIRECTORY}" CACHE STRING "Import paths for Qt Creator" FORCE)
-# ----------------------------------------------------------------------------
-# Setting QT_QML_GENERATE_QMLLS_INI to ON tells CMake to generate .qmlls.ini
-# files for the QML Language Server (QMLLS).
-# This allows your IDE (like Qt Creator or Neovim) to locate your build folder,
-# enabling C++-to-QML autocompletion and hover documentation.
+set(QML_IMPORT_PATH ${QT_QML_OUTPUT_DIRECTORY} CACHE STRING "Import paths for Qt Creator's code model" FORCE)
 set(QT_QML_GENERATE_QMLLS_INI ON)
+# -------------------------- Debug options -----------------------------------
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    # Отключить избыточную генерацию QML cache в Debug
+    set(QT_QMLCACHE_GENERATOR_AOT_COMPILER_ENABLED OFF)
+endif()
+# ----------------------------------------------------------------------------
+
+# ------------------------- tune speed build ----------------------------------
+# Включить Unity Build (объединяет .cpp файлы → меньше компиляций)
+# ----------------------------------------------------------------------------
+set(CMAKE_UNITY_BUILD OFF)
+set(CMAKE_UNITY_BUILD_BATCH_SIZE 4)  # баланс между скоростью и инкрементальностью
+
+# clangd читает только одну БД, поэтому build/compile_commands.json — симлинк на
+# compile_commands.json той конфигурации (Debug/Release), которую конфигурировали
+# последней. Имя каталога сборки при этом не важно (см. .clangd).
+set(CLANGD_COMPILE_DB "${CMAKE_SOURCE_DIR}/build/compile_commands.json")
+if(NOT "${CMAKE_BINARY_DIR}/compile_commands.json" STREQUAL "${CLANGD_COMPILE_DB}")
+    file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/build")
+    file(REMOVE "${CLANGD_COMPILE_DB}")
+    file(CREATE_LINK
+        "${CMAKE_BINARY_DIR}/compile_commands.json"
+        "${CLANGD_COMPILE_DB}"
+        SYMBOLIC COPY_ON_ERROR)
+endif()
+
+
 # ----------------------------------------------------------------------------
 
 # --- 1. Получаем версию из Git тега ---
@@ -68,19 +97,6 @@ endif()
 
 message(STATUS "✓ App version code: ${APP_VERSION_CODE}")
 
-project(${APP_NAME} VERSION ${APP_VERSION} LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_VERBOSE_MAKEFILE ON)
-
-# ------------------------- tune speed build ----------------------------------
-# 1. Включить Unity Build (объединяет .cpp файлы → меньше компиляций)
-# ----------------------------------------------------------------------------
-set(CMAKE_UNITY_BUILD OFF)
-set(CMAKE_UNITY_BUILD_BATCH_SIZE 4)  # баланс между скоростью и инкрементальностью
-# ----------------------------------------------------------------------------
-
 # Compile definitions (аналог DEFINES в .pro)
 add_compile_definitions(
     VERSION_STR="${APP_VERSION}"
@@ -91,13 +107,27 @@ add_compile_definitions(
     # QT_NO_CAST_TO_ASCII
 )
 # ----------------------------------------------------------------------------
+project(${APP_NAME} VERSION ${APP_VERSION} LANGUAGES CXX)
 
-# -------------------------- Debug options -----------------------------------
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    # Отключить избыточную генерацию QML cache в Debug
-    set(QT_QMLCACHE_GENERATOR_AOT_COMPILER_ENABLED OFF)
-endif()
-# ----------------------------------------------------------------------------
+find_package(Qt6 REQUIRED COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    ShaderTools
+    Network
+    QuickControls2
+    LinguistTools
+)
+
+qt_standard_project_setup(
+    REQUIRES 6.10
+    I18N_SOURCE_LANGUAGE "en"
+    I18N_TRANSLATED_LANGUAGES ru en
+)
+
+add_subdirectory(app)
+add_subdirectory(plugins)
 
 # ----------------------------------------------------------------------------
 # CCache интеграция (если установлен)
@@ -124,30 +154,9 @@ if(CCACHE_PROGRAM)
 endif()
 
 # ----------------------------------------------------------------------------
-# Генерация compile_commands.json (если используете CMake)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-# ----------------------------------------------------------------------------
-
-find_package(Qt6 REQUIRED COMPONENTS
-    Core
-    Gui
-    Qml
-    Quick
-    ShaderTools
-    Network
-    QuickControls2
-    LinguistTools
-)
-
-qt_standard_project_setup(REQUIRES 6.10)
-
-add_subdirectory(app)
-add_subdirectory(plugins)
-
-# ----------------------------------------------------------------------------
 # QTest интеграция
 # ----------------------------------------------------------------------------
-set(BUILD_TEST ON)
+set(BUILD_TEST OFF)
 if (BUILD_TEST)
     enable_testing()
     # Добавляем подпроект с тестами

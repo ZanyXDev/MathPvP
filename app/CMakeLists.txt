@@ -22,8 +22,30 @@ set_source_files_properties(qml/MFonts.qml
 set_source_files_properties(qml/PermissionManager.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-# Перечисляем ассеты проекта (картинки и шрифты) для включения в модуль
-set(APP_RESOURCES
+
+qt_add_qml_module(${APP_NAME}
+    URI ${APP_PACKAGE_NAME}
+    VERSION 1.0
+    QML_FILES ${QML_FILES}
+    DEPENDENCIES
+    QtQml
+    QtQuick
+    QtQuick.Controls
+)
+
+qt_add_translations(${APP_NAME}
+    RESOURCE_PREFIX "/i18n"  # Важно: это создаст виртуальный путь ":/i18n/"
+    TS_FILES
+    i18n/${APP_NAME}_ru_RU.ts
+    i18n/${APP_NAME}_en.ts
+
+
+)
+# Регистрируем ассеты с удобным префиксом
+qt_add_resources(${APP_NAME} "app_assets"
+    PREFIX "/assets"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/../assets"
+    FILES
     "../assets/fonts/Buira/Buira.otf"
     "../assets/fonts/681-font.otf"
     "../assets/fonts/droidsansmono.ttf"
@@ -45,29 +67,6 @@ set(APP_RESOURCES
     "../assets/images/offline@3x.png"
     "../assets/images/offline@4x.png"
 )
-
-qt_add_qml_module(${APP_NAME}
-    URI ${APP_PACKAGE_NAME}
-    VERSION 1.0
-    RESOURCES ${APP_RESOURCES}
-    QML_FILES ${QML_FILES}
-    DEPENDENCIES
-    QtQml
-    QtQuick
-    QtQuick.Controls
-)
-
-qt_standard_project_setup(I18N_SOURCE_LANGUAGE "en" I18N_TRANSLATED_LANGUAGES ru en)
-
-qt_add_translations(${APP_NAME}
-    RESOURCE_PREFIX "/i18n"  # Важно: это создаст виртуальный путь ":/i18n/"
-    TS_FILES
-    i18n/${APP_NAME}_ru_RU.ts
-    i18n/${APP_NAME}_en.ts
-
-
-)
-
 message(STATUS "QT_I18N_SOURCE_LANGUAGE: ${QT_I18N_SOURCE_LANGUAGE}")
 message(STATUS "QT_I18N_TRANSLATED_LANGUAGES: ${QT_I18N_TRANSLATED_LANGUAGES}")
 
@@ -181,7 +180,7 @@ install(TARGETS ${APP_NAME}
 #include(GNUInstallDirs)
 
 # === MODERN DEPLOYMENT (Qt 6.5+) ===
-qt_generate_deploy_app_script(
+qt_generate_deploy_qml_app_script(
     TARGET ${APP_NAME}
     OUTPUT_SCRIPT deploy_script
     NO_UNSUPPORTED_PLATFORM_ERROR
