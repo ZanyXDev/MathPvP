@@ -107,25 +107,32 @@ int main(int argc, char *argv[])
     //qDebug() << "[APP.CPP] QML import paths:" << engine.importPathList();
 #endif
 
-#ifdef QT_DEBUG
-    // Перехватываем ошибку загрузки, если синглтоны MColors или MFonts сломались
-    // Этот коннект выведет в консоль Qt Creator точную строку и файл, где допущена ошибка!
+    // 1. Перехватываем полный провал создания объекта (ошибки синтаксиса, импортов, синглтонов)
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [](const QUrl &url) {
-                         qCritical() << "=== ФАТАЛЬНЫЙ СБОЙ QML ===";
-                         qCritical() << "Движок не смог инициализировать:" << url;
-                         qCritical() << "Проверьте синтаксис, синглтоны и прагмы в QML-файлах.";
+                         qCritical() << "=============================================";
+                         qCritical() << "=== ФАТАЛЬНЫЙ СБОЙ ИНИЦИАЛИЗАЦИИ QML ===";
+                         qCritical() << "Движок не смог скомпилировать или создать объект:" << url;
+                         qCritical() << "Проверьте: синтаксис, синглтоны (MColors/MFonts) и прагмы.";
+                         qCritical() << "=============================================";
                          QCoreApplication::exit(-1);
                      },
                      Qt::QueuedConnection);
-#else
-    QObject::connect(
-        &engine, &QQmlApplicationEngine::objectCreated,
-        &app, [url](const QObject *obj, const QUrl &objUrl) {
-            if (!obj && url == objUrl) QCoreApplication::exit(-1);
-        },
-        Qt::QueuedConnection);
-#endif
+
+    // 2. Перехватываем ситуацию, если модуль определился, но корневой объект не создался (вернул nullptr)
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
+                     &app, [](const QObject *obj, const QUrl &objUrl) {
+                         if (!obj) {
+                             qCritical() << "=============================================";
+                             qCritical() << "=== КРИТИЧЕСКАЯ ОШИБКА QML ===";
+                             qCritical() << "Корневой объект QML инициализирован как nullptr!";
+                             qCritical() << "Сбой произошел при загрузке URL:" << objUrl;
+                             qCritical() << "=============================================";
+                             QCoreApplication::exit(-1);
+                         }
+                     },
+                     Qt::QueuedConnection);
+
     /**
      * @brief В то время как синглтоны могут использоваться для передачи состояния на QML, они расточительны,
      * когда состояние необходимо только для первоначальной настройки приложения.

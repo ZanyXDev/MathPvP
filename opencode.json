@@ -14,13 +14,20 @@
     "lsp": "allow"
   },
   "mcp": {
-    "github": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
-      "enabled": true,
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "qtcreator": {
+        "type": "remote",
+        "url": "http://127.0.0.1:3001/",
+        "oauth": false
+      },
+      "qt-docs": {
+        "type": "remote",
+        "url": "https://qt-docs-mcp.qt.io/mcp"
       }
     }
-  }
+  },
 }

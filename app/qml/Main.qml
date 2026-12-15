@@ -119,22 +119,25 @@ ApplicationWindow {
 
     FadeStackLayout {
         id: fadeLayout
-        // Дублирующая заставка для реализации плавного Fade-эффекта
-        Rectangle {
-            id: qmlSplashOverlay
-            //anchors.fill: parent
-            color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
-            z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
-            // Оставляем visible: true и opacity: 1.0 по умолчанию
-            // Защита от случайных кликов пользователя сквозь заставку во время анимации
-            MouseArea { anchors.fill: parent }
-        }
         MenuPage {
-            pageIndex: StackLayout.index // (присоединенное свойство) — указывает порядковый номер конкретного элемента внутри StackLayout.
-            pageActive: StackLayout.isCurrentItem //(присоединенное свойство, bool) — сообщает, является ли данный элемент сейчас активным (видимым)
+            pageIndex: StackLayout.index
+            pageActive: StackLayout.isCurrentItem
 
             id: menuPage
         }
+    }
+
+    // Дублирующая заставка для реализации плавного Fade-эффекта
+    // Заставка лежит ВНЕ StackLayout, но ниже по коду (значит, она выше по Z-слою)
+    Rectangle {
+        id: qmlSplashOverlay
+        anchors.fill: parent
+        // Оптимизация: меняем резкий цвет на нативный цвет темы, чтобы сгладить визуальный переход
+        color: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase3
+        z: 99999 // Гарантированно поверх всего UI, включая шрифты и картинки
+
+        // Защита от случайных кликов пользователя сквозь заставку во время анимации
+        MouseArea { anchors.fill: parent }
     }
 
     footer: ToolBar{
@@ -200,17 +203,24 @@ ApplicationWindow {
         }
     }
 
+    /**
+      * @note Синглтон инициализируется раньше, чем создается ApplicationWindow, и не видит его id.
+      */
     Component.onCompleted: {
-        AndroidUtils.checkHardwareStatus
+        // Как только окно создано, настраиваем  синглтон
+        PermissionManager.isMockMode = (appWnd.isDebugMode && !appWnd.isMobile)
+
+        AndroidUtils.checkHardwareStatus()
         console.log("=== Приложение успешно запущено ===")
 
         // Выведет тип окна и его адрес памяти (например: ApplicationWindow_QMLTYPE_12(0x7ffd90))
         console.log("Корневое окно:", appWnd)
 
-        if (permManager ) {
-            console.log("Активный компонент разрешений (objectName):", permManager.objectName )
-            console.log("Текущий статус Bluetoth разрешения при старте:", permManager.btPermissionStatus )
-            console.log("Текущий статус Location разрешения при старте:", permManager.locPermissionStatus )
+        if ( PermissionManager ) {
+            console.log("Активный компонент разрешений (objectName):",    PermissionManager.objectName )
+            console.log("Текущий статус Bluetoth разрешения при старте:", PermissionManager.btPermissionStatus )
+            console.log("Текущий статус Location разрешения при старте:", PermissionManager.locPermissionStatus )
+            console.log("Текущий статус Notification разрешения при старте:", AndroidUtils.notificationPermissionStatus() )
         } else {
             console.warn("Менеджер PermissionManager разрешений не найден или еще не инициализирован.")
         }
@@ -219,100 +229,67 @@ ApplicationWindow {
     }
     // ---------------------------------------------------------------------------
 
-    // --------------------------------- Dialogs ----------------------------------
-    ShowRationaleDialog{
-        id:rationalDialog
-
-        onAccepted: {
-            let msg = `Request permissions now`
-            console.log( msg )
-
-            if ( permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                permManager.requestBt()
-            } else if (permManager.btPermissionStatus === Qt.PermissionStatus.Denied) {
-                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
-            }
-            if (permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
-                permManager.requestLoc()
-            } else if (permManager.locPermissionStatus === Qt.PermissionStatus.Denied) {
-                console.log("Разрешение уже заблокировано. Нужно отправлять юзера в настройки ОС.")
-            }
-        }
-        onRejected: {
-            let msg = `User dont won't request permissions`
-            console.log( msg )
-            AndroidUtils.showToast(qsTr("Don't request permissions. Enable only single game."), false)
-        }
-    }
-
     //--------------------- non Visual items -------------------------------------
     // Единая декларативная цепочка стартовой анимации приложения
     SequentialAnimation {
         id: startSequenceAnimation
 
-        // Шаг 1: Небольшая пауза для разгрузки потока рендеринга
-        PauseAnimation { duration: 200 }
+        // Шаг 1: Небольшая пауза для стабилизации графического конвейера после инициализации
+        PauseAnimation { duration: 250 }
 
-        // Шаг 2: В одну миллисекунду тушим нативный сплэш и НАЧИНАЕМ растворять QML оверлей
-        ParallelAnimation {
-            ScriptAction {
-                script: AndroidUtils.hideSplashScreen();
-            }
-            ScriptAction {
-                script: splashFadeAnimator.start();
-            }
+        // Шаг 2: Сначала скрываем нативный сплэш Android. К этому моменту QML-оверлей (qmlSplashOverlay)
+        // уже гарантированно отрисован поверх и имеет тот же цвет фона, поэтому пользователь не заметит стыка.
+        ScriptAction {
+            script: AndroidUtils.hideSplashScreen();
         }
 
-        // Шаг 3: Пока оверлей плавно тает, красиво проявляем текст версии приложения
+        // Небольшой зазор в 50мс, чтобы нативная Activity успела передать фокус отрисовки Qt-слою без фризов
+        PauseAnimation { duration: 50 }
+
+        // Шаг 3: Плавно растворяем QML-оверлей, открывая готовый интерфейс главной страницы
+        ScriptAction {
+            script: splashFadeAnimator.start();
+        }
+
+        // Шаг 4: Как только оверлей начал таять, параллельно красиво проявляем элементы индикации
         NumberAnimation {
-            targets: [toolBarInfoText,btStatusIndicator,appVerText]
+            targets: [toolBarInfoText, btStatusIndicator, appVerText]
             property: "opacity"
             from: 0.0
             to: 0.8
-            duration: 1200
-            easing.type: Easing.OutBounce
+            duration: 1000
+            easing.type: Easing.OutCubic // Сменили OutBounce на более строгий OutCubic для аккуратного UI
         }
     }
 
-    // Используем OpacityAnimator вместо NumberAnimation.
-    // Он рендерится аппаратно на GPU в отдельном Render Thread, что гарантирует плавность.
+    // Использование аппаратного OpacityAnimator для рендеринга в Render Thread
     OpacityAnimator {
         id: splashFadeAnimator
         target: qmlSplashOverlay
         from: 1.0
         to: 0.0
-        duration: 600 // Заметная глазу длительность
-        easing.type: Easing.OutCubic
+        duration: 800 // Увеличено время затухания для более мягкого кинематографичного перехода
+        easing.type: Easing.InOutQuad // Плавное начало и плавное завершение без рывков
 
-        // Когда Fade ПОЛНОСТЬЮ завершился:
+        // Когда Лоджик-эффект Fade ПОЛНОСТЬЮ завершился:
         onFinished: {
-            console.log("OpacityAnimator finished")
-            fadeLayout.currentIndex++
-            // qmlSplashOverlay.visible = false; // Отключаем заставку
-            appWnd.checkCurrentPermissions();      // Безопасно запрашиваем разрешения
+            console.log("OpacityAnimator finished. Removing splash screen overlay.")
+            qmlSplashOverlay.visible = false; // Полностью отключаем заставку, убирая её из дерева отрисовки
+
+            if (!PermissionManager.anyPermissionUndetermined()){
+                let msg = qsTr("First start or Permissions undetermined.")
+                console.log(msg)
+                AndroidUtils.showToast(msg, false)
+            }
         }
     }
 
-
-    PermissionManager{
-        id:permManager
-        isMockMode: ( appWnd.isDebugMode && !appWnd.isMobile )
-    }
-
-    /**
-    * @brief Ключевые моменты для Qt6:
-    * Аспект         Описание
-    * QML_SINGLETON	Позволяет обращаться к классу как AppController напрямую в QML
-    * Connections	Основной способ подключения к сигналам в Qt6 QML
-    * Имя функции	on<Сигнал>Changed (с заглавной буквы после on)
-    * Аргументы	Принимаются в порядке, как в signals C++
-    */
     Connections {
         target: AppController
         Component.onCompleted: console.log("Connections to AppController established")
-        
+
         function onShowToastMessage( message:string ){
-            console.log("recive onShowToastMessage:")
+            console.log("receive onShowToastMessage:")
             AndroidUtils.showToast(message, false)
         }
     }
@@ -345,19 +322,6 @@ ApplicationWindow {
         if (isEnable ){
             return isDark ? Material.accent : Material.foreground
         }
-        // Если выключен/disabled — Material-прозрачность от текущего foreground
-        // Qt.alpha(Material.foreground, MColors.alphaDisabledText)
         return MColors.getDisabledColor(Material.foreground, MColors.alphaDisabledText)
-    }
-
-    function checkCurrentPermissions() {
-
-        if (permManager.btPermissionStatus === Qt.PermissionStatus.Undetermined ||
-                permManager.locPermissionStatus === Qt.PermissionStatus.Undetermined) {
-
-            console.log("First start or Permissions undetermined. Showing rationale msg.")
-
-            rationalDialog.open()
-        }
     }
 }

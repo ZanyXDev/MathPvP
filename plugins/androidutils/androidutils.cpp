@@ -1,10 +1,12 @@
 #include "androidutils.h"
 
 #ifdef Q_OS_ANDROID
-#include <QJniObject>      //  для QNativeInterface::QAndroidApplication
+#include <QJniObject>
 #include <QCoreApplication>
+#include <QJniEnvironment>
 #endif
 
+// Используем std::atomic для потокобезопасного флага
 AndroidUtils *AndroidUtils::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
 {
     Q_UNUSED(qmlEngine)
@@ -16,63 +18,59 @@ AndroidUtils *AndroidUtils::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
         return instance;
     }
 
-    // Если уже создан, возвращаем существующий (QML этого не ожидает!)
-    qWarning() << "AndroidUtils already exists - returning existing instance";
     return s_instance.loadAcquire();
 }
 
-
-
+/**
+ * @brief AndroidUtils::showToast
+ * @param message
+ * @param isLong
+ * @note Класс AndroidUtils реализован как синглтон (QML_SINGLETON), который создается при старте приложения
+ * и живет до его завершения (aboutToQuit). Риск того, что объект будет уничтожен во время выполнения
+ * асинхронной лямбды в главном потоке, отсутствует. Захват this здесь полностью корректен.
+ */
 void AndroidUtils::showToast(const QString &message, bool isLong)
 {
 #ifdef Q_OS_ANDROID
-    // ✅ Выполняем в главном UI-потоке Android, где есть Looper
-    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([message, isLong]() {
+    // 1. Добавлен 'this' в захват
+    // 2. Явно указан возвращаемый тип -> QVariant для соответствия сигнатуре Qt 6
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([this, message, isLong]() -> QVariant {
+        QJniObject activity = getAndroidContext();
+        if (!activity.isValid()) return {};
+
         QJniObject javaMessage = QJniObject::fromString(message);
         jint duration = isLong ? 1 : 0; // 1 = Toast.LENGTH_LONG, 0 = Toast.LENGTH_SHORT
-
-        QJniObject context = QNativeInterface::QAndroidApplication::context();
 
         QJniObject toast = QJniObject::callStaticObjectMethod(
             "android/widget/Toast",
             "makeText",
             "(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;",
-            context.object(),
-            javaMessage.object(),
+            activity.object<jobject>(),
+            javaMessage.object<jstring>(),
             duration
             );
 
         if (toast.isValid()) {
             toast.callMethod<void>("show");
         }
+
+        return {}; // Возвращаем пустой QVariant, как того требует сигнатура
     });
 #else
     qDebug() << "Toast (Desktop emulation):" << message;
 #endif
 }
 
-// Открывает экран «Приложения -> <наше>» в настройках ОС.
-// Единственный способ разблокировать permanently denied разрешение.
 void AndroidUtils::nativeOpenAppSettings()
 {
 #ifdef Q_OS_ANDROID
-    // 1. Получаем контекст Activity
-    QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    if (!activity.isValid()) {
-        qWarning() << "[AndroidUtils] Не удалось получить Activity context";
-        return;
-    }
+    QJniObject activity = getAndroidContext();
+    QString pkgName = getAndroidPackageName();
+    if (!activity.isValid() || pkgName.isEmpty()) return;
 
-    // 2. Получаем имя пакета.
-    // ВАЖНО: Сигнатура метода getPackageName() — "()Ljava/lang/String;", а не "Ljava/lang/String;"
-    QJniObject packageName = activity.callObjectMethod("getPackageName", "()Ljava/lang/String;");
-    if (!packageName.isValid()) return;
-
-    // 3. Формируем URI вида "package:io.github.zanyxdev.mathpvp"
-    QString uriString = QStringLiteral("package:") + packageName.toString();
+    QString uriString = QStringLiteral("package:") + pkgName;
     QJniObject jUriString = QJniObject::fromString(uriString);
 
-    // 4. Парсим строку в android.net.Uri
     QJniObject uri = QJniObject::callStaticObjectMethod(
         "android/net/Uri",
         "parse",
@@ -81,7 +79,6 @@ void AndroidUtils::nativeOpenAppSettings()
         );
     if (!uri.isValid()) return;
 
-    // 5. Получаем константу Settings.ACTION_APPLICATION_DETAILS_SETTINGS
     QJniObject action = QJniObject::getStaticObjectField(
         "android/provider/Settings",
         "ACTION_APPLICATION_DETAILS_SETTINGS",
@@ -89,106 +86,72 @@ void AndroidUtils::nativeOpenAppSettings()
         );
     if (!action.isValid()) return;
 
-    // 6. Создаем Intent: new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
     QJniObject intent("android/content/Intent",
                       "(Ljava/lang/String;Landroid/net/Uri;)V",
                       action.object<jstring>(),
                       uri.object<jobject>());
 
     if (intent.isValid()) {
-        // 7. КРИТИЧЕСКИ ВАЖНО: Добавляем флаг FLAG_ACTIVITY_NEW_TASK
-        // Без этого флага Android пытается открыть настройки в текущем стеке задач Qt,
-        // терпит неудачу и мгновенно сворачивает попытку (белая вспышка).
         const jint FLAG_ACTIVITY_NEW_TASK = 0x10000000;
         intent.callMethod<void>("addFlags", "(I)V", FLAG_ACTIVITY_NEW_TASK);
-
-        // 8. Запускаем окно настроек
         activity.callMethod<void>("startActivity", "(Landroid/content/Intent;)V", intent.object<jobject>());
     }
-
+#else
+    qDebug() << Q_FUNC_INFO << "nativeOpenAppSettings (Desktop emulation)";
 #endif
 }
 
 void AndroidUtils::hideSplashScreen()
 {
 #if defined(Q_OS_ANDROID)
+    QString pkgName = getAndroidPackageName();
+    if (pkgName.isEmpty()) return;
+
+    QString javaPath = pkgName;
+    javaPath.replace('.', '/');
+    QString className = javaPath + "/MainActivity";
+
+    // Вызываем статический метод
     QJniObject::callStaticMethod<void>(
-        "io/github/zanyxdev/mathpvp/MainActivity",
+        className.toUtf8().constData(),
         "setQtRendered"
         );
+#else
+    qDebug() << Q_FUNC_INFO << "hideSplashScreen (Desktop emulation)";
 #endif
 }
 
 AndroidUtils::AndroidUtils(QObject *parent)
-    : QObject(parent)
+    : QObject(parent), m_isServiceRunning(false)
 {
-    qDebug() << Q_FUNC_INFO
-             << "[INIT_ORDER] >>> AndroidUtils created at"
-             << QTime::currentTime().toString("hh:mm:ss.zzz")
-             << ", instance:" << this
-             << ", parent:" << parent;
+    qDebug() << Q_FUNC_INFO << "[INIT_ORDER] >>> AndroidUtils created";
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &AndroidUtils::stopService, Qt::UniqueConnection);
 }
-
-/**
- * @brief AndroidUtils::isBluetoothOn
- * @note Верная сигнатура getAdapter:  в JNI сигнатура метода всегда должна содержать скобки, обозначающие список аргументов.
- * Поскольку аргументов нет, правильная сигнатура: "()Landroid/bluetooth/BluetoothAdapter;".
- * Метод serviceString.object() возвращает базовый jobject. Строгая типизация требует явного приведения
- * к jstring через serviceString.object<jstring>().
- * Правильная сигнатура у isEnabled: Начиная с Qt 6.4, компилятор может пытаться дедуцировать сигнатуру,
- * но явное указание "()Z" (метод без аргументов, возвращающий boolean) является наиболее надежным и безопасным способом,
- * исключающим ошибки компиляции или выполнения.
- * @return bool status Bluetooth switch
- */
 
 bool AndroidUtils::isBluetoothOn() const
 {
 #ifdef Q_OS_ANDROID
-    QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    if (!activity.isValid()) return false;
-
-    // Получаем BluetoothManager
-    QJniObject serviceString = QJniObject::fromString("bluetooth");
-    QJniObject manager = activity.callObjectMethod(
-        "getSystemService",
-        "(Ljava/lang/String;)Ljava/lang/Object;",
-        serviceString.object<jstring>() // Явно указываем jstring
-        );
-    if (!manager.isValid()) return false;
-
-    // Получаем BluetoothAdapter
-    // ИСПРАВЛЕНО: добавлены скобки () в сигнатуру метода без аргументов
-    QJniObject adapter = manager.callObjectMethod(
-        "getAdapter",
-        "()Landroid/bluetooth/BluetoothAdapter;"
-        );
-    if (!adapter.isValid()) return false; // Устройство не поддерживает BT
-
-    // Проверяем статус
-    // ИСПРАВЛЕНО: явное указание сигнатуры "()Z" для надежности
-    return static_cast<bool>(adapter.callMethod<jboolean>("isEnabled", "()Z"));
+    // Цепочка: Context -> getSystemService("bluetooth") -> getAdapter() -> isEnabled()
+    return static_cast<bool>(getSystemServiceState<jboolean>(
+        "bluetooth",
+        "getAdapter", "()Landroid/bluetooth/BluetoothAdapter;",
+        "isEnabled", "()Z"
+        ));
 #else
-    return false; // Для тестов на ПК
+    return false;
 #endif
 }
 
 bool AndroidUtils::isWifiOn() const
 {
 #ifdef Q_OS_ANDROID
-        QJniObject activity = QNativeInterface::QAndroidApplication::context();
-    if (!activity.isValid()) return false;
-
-    // Получаем WifiManager
-    QJniObject serviceString = QJniObject::fromString("wifi");
-    QJniObject wifiManager = activity.callObjectMethod(
-        "getSystemService",
-        "(Ljava/lang/String;)Ljava/lang/Object;",
-        serviceString.object<jstring>() // Явное приведение к jstring
-        );
-    if (!wifiManager.isValid()) return false;
-
-    // Проверяем статус (явная сигнатура "()Z" - нет аргументов, возврат boolean)
-    return static_cast<bool>(wifiManager.callMethod<jboolean>("isWifiEnabled", "()Z"));
+    // Цепочка: Context -> getSystemService("wifi") -> сразу вызываем isWifiEnabled()
+    // Передаем nullptr для промежуточного метода, так как у Wi-Fi адаптер получать не нужно
+    return static_cast<bool>(getSystemServiceState<jboolean>(
+        "wifi",
+        nullptr, nullptr,
+        "isWifiEnabled", "()Z"
+        ));
 #else
     return true;
 #endif
@@ -196,6 +159,170 @@ bool AndroidUtils::isWifiOn() const
 
 void AndroidUtils::checkHardwareStatus()
 {
-    // Принудительно уведомляем QML об обновлении статусов
     emit connectivityChanged();
 }
+
+int AndroidUtils::notificationPermissionStatus()
+{
+#ifdef Q_OS_ANDROID
+    // Запрос рантайм-разрешений нужен только начиная с Android 13 (API 33)
+    // До этой версии разрешение на уведомления выдавалось автоматически при установке
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
+        return static_cast<int>(Qt::PermissionStatus::Granted);
+    }
+
+    QJniObject activity = getAndroidContext();
+
+    if (!activity.isValid()) {
+        return static_cast<int>(Qt::PermissionStatus::Undetermined);
+    }
+
+    // Создаем строку разрешения
+    QJniObject permString = QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
+
+    // Вызываем метод БЕЗ ручного написания сигнатуры типа "(L...;)I"
+    // Qt сама подставит нужные типы на основе переданных объектов
+    jint checkResult = QJniObject::callStaticMethod<jint>(
+        "androidx/core/content/ContextCompat",
+        "checkSelfPermission",
+        activity.object<jobject>(), // Явно приводим к базовому jobject
+        permString.object<jstring>()
+        );
+
+    // Обрабатываем результат (PackageManager.PERMISSION_GRANTED == 0)
+    if (checkResult == 0) {
+        return static_cast<int>(Qt::PermissionStatus::Granted);
+    } else {
+        return static_cast<int>(Qt::PermissionStatus::Denied);
+    }
+#else
+    return static_cast<int>(Qt::PermissionStatus::Granted);
+#endif
+}
+
+void AndroidUtils::requestNotificationPermission()
+{
+#ifdef Q_OS_ANDROID
+    // Проверяем версию SDK. Запрос нужен только для Android 13+ (API >= 33)
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
+        qDebug() << "До Android 13 рантайм-разрешение на уведомления не требуется.";
+        return;
+    }
+    auto permition = notificationPermissionStatus();
+
+    if ( permition ==  static_cast<int>(Qt::PermissionStatus::Granted) ) {
+        qDebug() << "Разрешение на уведомления уже предоставлено.";
+        return;
+    }
+
+     QJniObject activity = getAndroidContext();
+    if (!activity.isValid()) return;
+
+    // Создаем массив строк Java: String[] permissions = { "android.permission.POST_NOTIFICATIONS" }
+    QJniEnvironment env;
+    jobjectArray permArray = env->NewObjectArray(1, env->FindClass("java/lang/String"), nullptr);
+    QJniObject permString = QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
+
+    env->SetObjectArrayElement(permArray, 0,  permString.object<jstring>());
+
+
+    // Вызываем ActivityCompat.requestPermissions(activity, permissions, requestCode)
+    QJniObject::callStaticMethod<void>(
+        "androidx/core/app/ActivityCompat",
+        "requestPermissions",
+        "(Landroid/app/Activity;[Ljava/lang/String;I)V",
+        activity.object(),
+        permArray,
+        static_cast<jint>(PERMISSION_REQUEST_CODE)
+        );
+#else
+    qDebug() << "Платформа отличается от Android. Runtime-запрос не требуется.";
+#endif
+}
+
+QString AndroidUtils::getServiceFullClassName() const
+{
+#ifdef Q_OS_ANDROID
+    QString pkgName = getAndroidPackageName();
+    if (pkgName.isEmpty()) return {};
+
+    return pkgName + QStringLiteral(".NearbyConnectionService");
+#else
+    return QString();
+#endif
+}
+
+void AndroidUtils::startService()
+{
+#ifdef Q_OS_ANDROID
+    if (m_isServiceRunning.load()) return;
+
+    QJniObject activity = getAndroidContext();
+    QString pkgName = getAndroidPackageName();
+    QString clsName = getServiceFullClassName(); // Теперь этот метод внутри себя не дергает JNI повторно!
+
+    if (!activity.isValid() || pkgName.isEmpty() || clsName.isEmpty()) {
+        qWarning() << "[AndroidUtils] Не удалось запустить сервис: невалидные параметры контекста/имени";
+        return;
+    }
+
+    QJniObject jPkgName = QJniObject::fromString(pkgName);
+    QJniObject jClsName = QJniObject::fromString(clsName);
+
+    QJniObject intent("android/content/Intent");
+
+    intent.callObjectMethod("setClassName",
+                            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                            jPkgName.object<jstring>(), jClsName.object<jstring>());
+
+    // Проверяем результат запуска
+    QJniObject componentName = activity.callObjectMethod(
+        "startForegroundService",
+        "(Landroid/content/Intent;)Landroid/content/ComponentName;",
+        intent.object()
+        );
+
+    if (componentName.isValid()) {
+        m_isServiceRunning.store(true);
+        qDebug() << "[AndroidUtils] Foreground service started successfully";
+    } else {
+        qWarning() << "[AndroidUtils] Failed to start foreground service. Check Manifest permissions.";
+    }
+#endif
+}
+
+void AndroidUtils::stopService()
+{
+#ifdef Q_OS_ANDROID
+    if (!m_isServiceRunning.load()) return;
+
+    QJniObject activity = getAndroidContext();
+    QString pkgName = getAndroidPackageName();
+    QString clsName = getServiceFullClassName(); // Теперь этот метод внутри себя не дергает JNI повторно!
+
+    if (!activity.isValid() || pkgName.isEmpty() || clsName.isEmpty()) {
+        qWarning() << "[AndroidUtils] Не удалось запустить сервис: невалидные параметры контекста/имени";
+        return;
+    }
+
+    QJniObject jPkgName = QJniObject::fromString(pkgName);
+    QJniObject jClsName = QJniObject::fromString(clsName);
+
+    QJniObject intent("android/content/Intent");
+
+    intent.callObjectMethod("setClassName",
+                            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                            jPkgName.object<jstring>(), jClsName.object<jstring>());
+
+    bool stopped = activity.callMethod<jboolean>("stopService", "(Landroid/content/Intent;)Z", intent.object());
+
+    if (stopped) {
+        qDebug() << "[AndroidUtils] Foreground service stopped successfully";
+    } else {
+        qWarning() << "[AndroidUtils] Service was not running or failed to stop";
+    }
+
+    m_isServiceRunning.store(false);
+#endif
+}
+

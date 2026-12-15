@@ -7,6 +7,7 @@ Dialog {
     id: root
 
     property int radius: 12
+    property string customReasonText: qsTr("This Application needs BT, Wi-Fi and Location Permissions (Devices Nearby and Location) to be able Multiplayer games.")
     readonly property string paragraphStyle: "style='text-indent: 10px; margin: 0; text-align: justify;'"
 
     modal: true
@@ -50,7 +51,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: 14
             Layout.rightMargin: 14
-            text: "<p " + root.paragraphStyle + ">" + qsTr("This Application needs BT, Wi-Fi and Location Permissions (Devices Nearby and Location) to be able Multiplayer games.")+"</p>"+
+            text: "<p " + root.paragraphStyle + ">" + root.customReasonText+"</p>"+
                   "<p " + root.paragraphStyle + ">" + qsTr("The App will never use your Location.") +"</p>"
             wrapMode: Label.WordWrap
             horizontalAlignment: Text.AlignJustify
@@ -98,5 +99,13 @@ Dialog {
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             // Перехватываем нативные роли кнопок DialogButtonBox
         }
+    }
+
+
+    //--------------------------- JS --------------------------------------------------
+    // Создаем функцию-обертку
+    function openWithReason(text) {
+        root.customReasonText = Qt.binding(function() { return text; });
+        root.open();
     }
 }
