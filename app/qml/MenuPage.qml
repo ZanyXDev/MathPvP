@@ -12,7 +12,7 @@ Page {
 
   property int pageIndex: 0
   property bool pageActive: false
-  property color backgroundColor: Material.backgroundColor
+  property color backgroundColor
 
   // ----- Signal declarations
   signal showGamePage
@@ -46,6 +46,13 @@ Page {
     ColumnLayout{
       anchors.fill:parent
       spacing:16
+      Button{
+        id:showGamePageButton
+        text:qsTr("StartGame")
+        onClicked:{
+          root.showGamePage()
+        }
+      }
       Button{
         property bool openSettings: false
         id:createMathButton

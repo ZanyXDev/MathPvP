@@ -16,7 +16,7 @@ StackLayout {
         console.log(`StackLayout.count [${root.count}]`)
 
         // Инициализируем прозрачность всех элементов, кроме первого
-        for (var i = 1; i < count; ++i) {
+        for (let i = 1; i < count; ++i) {
             children[i].opacity = 0
         }
     }
@@ -65,5 +65,21 @@ StackLayout {
         }
 
         previousIndex = currentIndex
+    }
+
+    function next(){
+        console.log(`root.currentIndex:${root.currentIndex}, root.count:${root.count}`)
+        if (root.currentIndex < root.count-1 )
+           root.currentIndex ++
+    }
+
+    function prev(){
+        if (root.currentIndex > 0 )
+           root.currentIndex --
+    }
+
+    function setIndex( idx ){
+        if  ( (idx < root.count-1) && (idx > 0) && (idx != root.currentIndex  ))
+           root.currentIndex = idx
     }
 }

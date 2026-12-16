@@ -133,6 +133,19 @@ ApplicationWindow {
             pageActive: StackLayout.isCurrentItem
             backgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
             id: menuPage
+            onShowGamePage:{
+                fadeLayout.next()
+            }
+        }
+        Pane{
+            width: parent.width-16
+            height: parent.height-16
+            anchors.centerIn: parent
+
+            // 1. Задаем эффект тени (Z-ось в Material Design)
+            Material.elevation: 4
+            Material.containerStyle: Material.Filled
+            Material.background: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
         }
     }
 
