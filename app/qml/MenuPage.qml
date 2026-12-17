@@ -12,6 +12,7 @@ Page {
 
   property int pageIndex: 0
   property bool pageActive: false
+  property color backgroundColor: Material.backgroundColor
 
   // ----- Signal declarations
   signal showGamePage
@@ -39,6 +40,9 @@ Page {
 
     // 1. Задаем эффект тени (Z-ось в Material Design)
     Material.elevation: 4
+    Material.containerStyle: Material.Filled
+    Material.background: root.backgroundColor
+
     ColumnLayout{
       anchors.fill:parent
       spacing:16

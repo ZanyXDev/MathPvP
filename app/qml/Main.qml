@@ -31,6 +31,10 @@ ApplicationWindow {
     // Автоматическое динамическое определение темы в Qt 6.11+
     property bool isDark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
 
+    property color cardBackgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase3
+    property color activeColor: appWnd.isDark ? MColors.solarizedCyan : MColors.solarizedBlue
+    property color inactiveColor: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase2
+
 
     ///TODO add load/save in app Settings
     // Theme selection
@@ -44,7 +48,7 @@ ApplicationWindow {
 
     // -------------------- Глобальные стиль --------------------------------
     // Синхронизируем фон окна с Material.background
-    color: Material.background
+    //color: Material.background
 
     // 🔹 Базовая тема Material (влияет на ripple, скругления, тени, default-цвета)
     Material.theme: isDark ? Material.Dark : Material.Light
@@ -54,7 +58,6 @@ ApplicationWindow {
     Material.foreground: isDark ? MColors.solarizedBase0 : MColors.solarizedBase00
     Material.primary:    isDark ? MColors.solarizedCyan : MColors.solarizedBlue
     Material.accent:     isDark ? MColors.solarizedBlue : MColors.solarizedCyan
-
     // ----- Signal declarations
 
     // ----- Size information
@@ -122,7 +125,7 @@ ApplicationWindow {
         MenuPage {
             pageIndex: StackLayout.index
             pageActive: StackLayout.isCurrentItem
-
+            backgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
             id: menuPage
         }
     }

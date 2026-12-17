@@ -16,6 +16,14 @@ QtObject {
     readonly property color solarizedBase0:   "#839496" // Текст для темной темы
     readonly property color solarizedBase00:  "#657b83" // Текст для светлой темы
 
+    // Solarized для панелей/карточек:
+    readonly property color solarizedBase02: "#073642" // Приподнятая поверхность (темная тема)
+    readonly property color solarizedBase2:  "#eee8d5" // Приподнятая поверхность (светлая тема)
+
+    // для рамки клавиш  или Material.frameColor.
+    readonly property color solarizedBase01: "#586e75"
+    readonly property color solarizedBase1: "#93a1a1"
+
     // Факторы прозрачности по спецификации Material Design
     readonly property real alphaDisabledText: 0.38
     readonly property real alphaDisabledContainer: 0.12
