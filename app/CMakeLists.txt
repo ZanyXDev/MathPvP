@@ -11,6 +11,8 @@ set(QML_FILES
     qml/PermissionManager.qml
     qml/FadeStackLayout.qml
     qml/MenuPage.qml
+    qml/GamePage.qml
+    qml/TimeIndicator.qml
 )
 
 set_source_files_properties(qml/MColors.qml
@@ -66,6 +68,14 @@ qt_add_resources(${APP_NAME} "app_assets"
     "../assets/images/offline@2x.png"
     "../assets/images/offline@3x.png"
     "../assets/images/offline@4x.png"
+    "../assets/images/players/foxy-crying.jpeg"
+    "../assets/images/players/foxy-happy.jpeg"
+    "../assets/images/players/foxy-normal.jpeg"
+    "../assets/images/players/foxy-sad.jpeg"
+    "../assets/images/players/john-crying.jpeg"
+    "../assets/images/players/john-happy.jpeg"
+    "../assets/images/players/john-normal.jpeg"
+    "../assets/images/players/john-sad.jpeg"
 )
 message(STATUS "QT_I18N_SOURCE_LANGUAGE: ${QT_I18N_SOURCE_LANGUAGE}")
 message(STATUS "QT_I18N_TRANSLATED_LANGUAGES: ${QT_I18N_TRANSLATED_LANGUAGES}")

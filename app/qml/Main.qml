@@ -122,6 +122,12 @@ ApplicationWindow {
 
     FadeStackLayout {
         id: fadeLayout
+        GamePage{
+            pageIndex: StackLayout.index
+            pageActive: StackLayout.isCurrentItem
+            backgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
+            id: gamePage
+        }
         MenuPage {
             pageIndex: StackLayout.index
             pageActive: StackLayout.isCurrentItem

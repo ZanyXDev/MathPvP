@@ -1,3 +1,5 @@
+> ⚠️ Это **дизайн-план**, а не описание текущей реализации. В репозитории нет `NearbyManager`, JNI-колбэков, `ConnectionsClient` и `ACTION_STOP`; `NearbyConnectionService.kt` сейчас только показывает foreground-уведомление. Актуальное состояние кода — в [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 1. Java-слой: Android Foreground Service
 Класс NearbyConnectionService (extends Service)
 Жизненный цикл и Foreground-статус:

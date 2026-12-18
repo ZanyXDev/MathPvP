@@ -1,3 +1,5 @@
+> ⚠️ Это **целевой сценарий**, а не реализованный поток. `main.cpp` не создаёт `NearbyManager`, нет `GameScreen.qml`, `sendPayload()` и JNI-колбэков. Актуальное состояние кода — в [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 1. Пользователь запускает приложение
    → main.cpp создаёт NearbyManager
    → QML показывает MainMenu.qml

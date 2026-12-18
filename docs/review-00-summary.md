@@ -1,5 +1,7 @@
 # Код-ревью MathPvP: сводка
 
+> Исторический снимок. Часть перечисленных ниже проблем уже исправлена; актуальное состояние — в [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 Область: ветка `foreground_service` @ `18811a8` (+ незакоммиченные `app/android/AndroidManifest.xml`, `opencode.json`).
 Стек: Qt 6.11.0 / C++17 / QML, Android (targetSdk 35, minSdk 26), Kotlin-слой поверх `QtActivity`.
 
