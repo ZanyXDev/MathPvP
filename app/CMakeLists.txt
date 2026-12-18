@@ -40,9 +40,8 @@ qt_add_translations(${APP_NAME}
     TS_FILES
     i18n/${APP_NAME}_ru_RU.ts
     i18n/${APP_NAME}_en.ts
-
-
 )
+
 # Регистрируем ассеты с удобным префиксом
 qt_add_resources(${APP_NAME} "app_assets"
     PREFIX "/assets"

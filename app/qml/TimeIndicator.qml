@@ -1,4 +1,4 @@
-#pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
@@ -76,7 +76,7 @@ Item {
                             restoreAnim.start()
                         }
                     }
-
+                    /// TODO: Расссмотреть возможность выноса анимации из делегата для переиспользования
                     // Сценарий: Красная вспышка -> Увеличение -> Плавное затухание
                     SequentialAnimation {
                         id: extinguishAnim

@@ -14,7 +14,9 @@ Page {
     property int pageIndex: 0
     property bool pageActive: false
     property color backgroundColor: Material.backgroundColor
-
+    property color activeColor: "#2aa198"   // solarizedCyan (активный)
+    property color flashColor: "#dc322f"    // solarizedRed (цвет вспышки)
+    property color inactiveColor: "#073642" // solarizedBase02 (потухший слот)
     // ----- Signal declarations
 
 
@@ -29,6 +31,7 @@ Page {
     }
 
     Component.onCompleted: {
+       wathTimer.start()
         console.log(`${root.objectName} [${root.height}h,${root.width}w]`)
     }
 
@@ -50,31 +53,25 @@ Page {
             GridLayout {
                 id: remotePlayerCard
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+
                 columns: 2
                 rows: 2
                 columnSpacing: 12
                 rowSpacing: 4
-                // 1. Верхняя левая ячейка (Строка 0, Колонка 0)
+
                 TimeIndicator {
                     id: timeIndicator
                     Layout.row: 0
                     Layout.column: 0
-                    Layout.preferredHeight: 72
-                    Layout.preferredWidth: 128
-                }
-                // 2. Нижняя левая ячейка (Строка 1, Колонка 0)
-                Label {
-                    id: remotePlayerName
-                    Layout.row: 1
-                    Layout.column: 1
+                    Layout.rowSpan: 2
+                    Layout.preferredHeight: 84
                     Layout.fillWidth: true
-
-                    text: qsTr("Remote")
-                    font.pixelSize: 16
-                    font.bold: true
-                    elide: Text.ElideRight // Обрезка длинного имени троеточием
+                    activeColor: root.activeColor  // solarized (активный)
+                    flashColor: root. flashColor   // solarizedRed (цвет вспышки)
+                    inactiveColor:root.inactiveColor
                 }
-                // 3. Правая ячейка на всю высоту (Строка 0, Колонка 1, высота 2 строки)
+
                 Image {
                     id: avatarImage
                     Layout.row: 0
@@ -82,11 +79,28 @@ Page {
 
                     Layout.preferredWidth: 64
                     Layout.preferredHeight: 64
-                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
 
                     fillMode: Image.PreserveAspectCrop
                     source: "qrc:/assets/images/players/foxy-normal.jpeg"
+                }
 
+                Label {
+                    id: remotePlayerName
+                    Layout.row: 1
+                    Layout.column: 1
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+
+                    text: qsTr("Remote")
+                    font{
+                        family: MFonts.baseFont
+                        pixelSize: 14
+                        italic: true
+                    }
+                    verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight // Обрезка длинного имени троеточием
                 }
             }
             Item{
@@ -96,7 +110,14 @@ Page {
         }
     }
     // ----- Qt provided non-visual children
+    Timer{
+        id:wathTimer
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            timeIndicator.extinguishOne()
+        }
+    }
     // -------- JS function ---------------------
     // Вызывать также при изменении статусов, если страница активна
-
 }

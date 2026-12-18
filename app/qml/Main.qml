@@ -29,12 +29,7 @@ ApplicationWindow {
     property bool isDebugMode
 
     // Автоматическое динамическое определение темы в Qt 6.11+
-    property bool isDark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
-
-    property color cardBackgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase3
-    property color activeColor: appWnd.isDark ? MColors.solarizedCyan : MColors.solarizedBlue
-    property color inactiveColor: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase2
-
+    property bool isDark: Application.styleHints.colorScheme === Qt.ColorScheme.Dark  
 
     ///TODO add load/save in app Settings
     // Theme selection
@@ -47,8 +42,10 @@ ApplicationWindow {
     property bool isSplashRemoved: false
 
     // -------------------- Глобальные стиль --------------------------------
-    // Синхронизируем фон окна с Material.background
-    //color: Material.background
+    property color cardBackgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
+
+    property color activeColor: appWnd.isDark ? MColors.solarizedCyan : MColors.solarizedBlue
+    property color inactiveColor: appWnd.isDark ? MColors.solarizedBase03 : MColors.solarizedBase2
 
     // 🔹 Базовая тема Material (влияет на ripple, скругления, тени, default-цвета)
     Material.theme: isDark ? Material.Dark : Material.Light
@@ -58,6 +55,8 @@ ApplicationWindow {
     Material.foreground: isDark ? MColors.solarizedBase0 : MColors.solarizedBase00
     Material.primary:    isDark ? MColors.solarizedCyan : MColors.solarizedBlue
     Material.accent:     isDark ? MColors.solarizedBlue : MColors.solarizedCyan
+
+
     // ----- Signal declarations
 
     // ----- Size information
@@ -123,34 +122,29 @@ ApplicationWindow {
     FadeStackLayout {
         id: fadeLayout
         GamePage{
+            id: gamePage
             pageIndex: StackLayout.index
             pageActive: StackLayout.isCurrentItem
-            backgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
-            id: gamePage
+            backgroundColor: appWnd.cardBackgroundColor
+            activeColor: appWnd.activeColor
+            inactiveColor:Material.frameColor
+            flashColor:Material.accent
+
         }
         MenuPage {
             pageIndex: StackLayout.index
             pageActive: StackLayout.isCurrentItem
-            backgroundColor: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
+            backgroundColor: appWnd.cardBackgroundColor
             id: menuPage
             onShowGamePage:{
                 fadeLayout.next()
             }
         }
-        Pane{
-            width: parent.width-16
-            height: parent.height-16
-            anchors.centerIn: parent
 
-            // 1. Задаем эффект тени (Z-ось в Material Design)
-            Material.elevation: 4
-            Material.containerStyle: Material.Filled
-            Material.background: appWnd.isDark ? MColors.solarizedBase02 : MColors.solarizedBase2
-        }
     }
 
     // Дублирующая заставка для реализации плавного Fade-эффекта
-    // Заставка лежит ВНЕ StackLayout, но ниже по коду (значит, она выше по Z-слою)
+    // Заставка лежит ВНЕ FadeStackLayout, но ниже по коду (значит, она выше по Z-слою)
     Rectangle {
         id: qmlSplashOverlay
         anchors.fill: parent
@@ -201,6 +195,13 @@ ApplicationWindow {
                 }
                 verticalAlignment: Text.AlignVCenter | Qt.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
+            }
+            Button{
+                id:debugTheme
+                text: appWnd.isDark ? qsTr("Day"):qsTr("Night")
+                onClicked: {
+                    appWnd.isDark = !appWnd.isDark
+                }
             }
             Item{
                 Layout.fillWidth: true
